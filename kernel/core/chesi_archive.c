@@ -89,7 +89,7 @@ static void print_field(uint32_t index, const uint8_t *data, uint32_t length) {
 
 void chesi_archive_show(void) {
     uint32_t size = 0;
-    uint32_t lengths[FIELD_COUNT];
+    uint32_t lengths[FIELD_COUNT] = {0};
     aios_status_t status = fw_cfg_read_file("opt/chesi/room-v1", scratch, sizeof(scratch), &size);
     if (status == AIOS_ERR_NODEV) {
         EMIT("[CHESI] recall status=absent\n");
