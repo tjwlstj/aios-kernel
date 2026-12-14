@@ -23,6 +23,24 @@ from lib.shell_lane import (
 
 
 class ShellExpectationTests(unittest.TestCase):
+    def test_chesi_turn_requires_one_complete_physical_record(self) -> None:
+        answer = "[CHESI] answer id=1 text=안녕 %s"
+        self.assertTrue(expectations_match("chesi reply 1 안녕 %s\r\n" + answer + "\r\n", [answer]))
+        for bad in (answer + "!", "log " + answer, "quote\u2028" + answer,
+                    answer + "\n" + answer, answer + "\n[CHESI] error reason=stale"):
+            with self.subTest(record=bad):
+                self.assertFalse(expectations_match(bad, [answer]))
+
+    def test_chesi_home_must_be_boot_local_with_valid_binding(self) -> None:
+        expected = next(row["expect"] for row in DEFAULT_EXCHANGES if row["command"] == "state chesi")
+        canonical = " ".join(expected)
+        self.assertTrue(expectations_match(canonical, expected))
+        for bad in (canonical.replace("scope=boot", "scope=persistent"),
+                    canonical.replace("source_bound=1", "source_bound=0"),
+                    canonical + "\n[STATE] chesi error=unavailable"):
+            with self.subTest(record=bad):
+                self.assertFalse(expectations_match(bad, expected))
+
     def test_exact_values_require_token_boundaries(self) -> None:
         self.assertTrue(expectation_matches("address_space_ready=1 ", "address_space_ready=1"))
         self.assertFalse(expectation_matches("address_space_ready=10 ", "address_space_ready=1"))

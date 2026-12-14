@@ -297,6 +297,10 @@ def run_console(destination: Path, *, input_stream: TextIO | None = None,
     capture_kind = "fixture" if fixture else "live"
     session_id = str(uuid.uuid4())
     transcript = Transcript(destination / "console.log", output_stream)
+    room_commands = None
+    if room_path := os.environ.get("AIOS_ROOM_DIR"):
+        from .room_console import RoomCommands
+        room_commands = RoomCommands(room_path)
     events: list[dict] = []
     event_bytes = 0
     started = time.monotonic_ns()
@@ -349,9 +353,10 @@ def run_console(destination: Path, *, input_stream: TextIO | None = None,
     def execute(name: str, args: list[str]) -> tuple[str, dict]:
         if name == "help" and not args:
             transcript.line("AIOS commands:")
-            for row in HELP:
+            help_rows = HELP if room_commands is None else (*HELP, "chesi help                   Owner's saved Room and next task")
+            for row in help_rows:
                 transcript.line("  " + row)
-            return "OK", {"commands": list(HELP)}
+            return "OK", {"commands": list(help_rows)}
         if name == "about" and not args:
             result = {"product": "AIOS", "version": VERSION, "runtime_kind": "linux-hosted-userspace",
                       "binding_status": "EXPLICIT", "management_actions": "UNSUPPORTED"}
@@ -574,7 +579,12 @@ def run_console(destination: Path, *, input_stream: TextIO | None = None,
                     else:
                         fields = raw.split()
                         name, args = (fields[0].lower(), fields[1:]) if fields else ("", [])
-                        outcome, result = execute(name, args)
+                        if name == "chesi" and room_commands is not None:
+                            args, outcome, result = room_commands.execute(raw, output_stream)
+                        else:
+                            if name == "chesi":
+                                args = []
+                            outcome, result = execute(name, args)
                 except KeyboardInterrupt:
                     transcript.line()
                     outcome, result = error("Command interrupted. The session remains open.", "interrupted")

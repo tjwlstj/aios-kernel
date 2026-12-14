@@ -61,6 +61,9 @@ C_SOURCES   = $(KERNEL_DIR)/main.c \
               $(KERNEL_DIR)/stack_guard.c \
               $(KERNEL_DIR)/cpu_sec.c \
               $(KERNEL_DIR)/shell.c \
+              $(KERNEL_DIR)/chesi_room.c \
+              $(KERNEL_DIR)/chesi_auto.c \
+              $(KERNEL_DIR)/chesi_archive.c \
               $(LIB_DIR)/string.c \
               $(INTERRUPT_DIR)/idt.c \
               $(INTERRUPT_DIR)/trapframe.c \
@@ -80,6 +83,7 @@ C_SOURCES   = $(KERNEL_DIR)/main.c \
               $(RUNTIME_DIR)/slm_orchestrator.c \
               $(DRIVERS_DIR)/vga.c \
               $(DRIVERS_DIR)/serial.c \
+              $(DRIVERS_DIR)/fw_cfg.c \
               $(DRIVERS_DIR)/keyboard.c \
               $(DRIVERS_DIR)/driver_model.c \
               $(DRIVERS_DIR)/pci_core.c \

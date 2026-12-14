@@ -182,6 +182,8 @@ def parse_args() -> argparse.Namespace:
     )
     shell_cmd.add_argument("--timeout", type=int, default=DEFAULT_QEMU_TIMEOUT)
     shell_cmd.add_argument("--strict", action="store_true")
+    shell_cmd.add_argument("--chesi-auto", action="store_true",
+                           help="Audit live kernel text unattended and verify against its ELF.")
 
     diagnostic_cmd = sub.add_parser(
         "qemu-mcp-diagnostic",
@@ -280,6 +282,7 @@ def main() -> int:
                     args.strict,
                     args.skip_build,
                     args.cpu_profile,
+                    chesi_auto=args.chesi_auto,
                 )
                 return 0
             if args.command == "qemu-mcp-diagnostic":

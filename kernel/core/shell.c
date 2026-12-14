@@ -26,6 +26,7 @@
  *   state health     — kernel health summary
  *   state room       — read-only Room/Cell/Node/NodeBit hierarchy v0
  *   state binding    — read-only K2-a native source binding
+ *   state chesi      — Chesi's boot-local MAIN home and pending text turn
  *   state mem        — heap statistics
  *   state sched      — kernel-thread context switches + workload task stats
  *   state nodes      — per-node gate/work observation (summary line +
@@ -42,6 +43,8 @@
  */
 
 #include <kernel/shell.h>
+#include <kernel/chesi_room.h>
+#include <kernel/chesi_auto.h>
 #include <kernel/time.h>
 #include <kernel/health.h>
 #include <kernel/cpu_sec.h>
@@ -82,6 +85,7 @@
 
 static char     cmd_buf[CMD_MAX];
 static uint32_t cmd_len;
+static bool cmd_overflow;
 
 /* -------------------------------------------------------------------------
  * I/O helper
@@ -119,7 +123,7 @@ static void cmd_ping(void) {
 }
 
 static void state_list(void) {
-    STATE_EMIT("[STATE] topics list=health,room,binding,mem,sched,nodes,pipeline,resource,pressure,slm,autonomy,user,sec,time,version\n");
+    STATE_EMIT("[STATE] topics list=health,room,binding,chesi,mem,sched,nodes,pipeline,resource,pressure,slm,autonomy,user,sec,time,version\n");
 }
 
 static void state_room(void) {
@@ -635,6 +639,7 @@ static void cmd_state(const char *arg, uint32_t arg_len) {
     if (topic_is(arg, arg_len, "health"))               { state_health();  return; }
     if (topic_is(arg, arg_len, "room"))                 { state_room();    return; }
     if (topic_is(arg, arg_len, "binding"))              { state_binding(); return; }
+    if (topic_is(arg, arg_len, "chesi"))                { chesi_room_show(); return; }
     if (topic_is(arg, arg_len, "mem"))                  { state_mem();     return; }
     if (topic_is(arg, arg_len, "sched"))                { state_sched();   return; }
     if (topic_is(arg, arg_len, "nodes"))                { state_nodes();   return; }
@@ -667,6 +672,7 @@ static void cmd_help(void) {
     kprintf("  reboot   - reboot the system\n");
     kprintf("  ping     - machine-readable liveness probe\n");
     kprintf("  state    - machine-readable status (state list)\n");
+    STATE_EMIT("  chesi    - show Chesi Room text commands (state chesi for home)\n");
 }
 
 static void cmd_version(void) {
@@ -739,6 +745,7 @@ static void shell_dispatch(void) {
     /* Trim trailing whitespace */
     uint32_t end = cmd_len;
     while (end > start && cmd_buf[end - 1] == ' ') end--;
+    cmd_buf[end] = '\0';
 
     uint32_t len = end - start;
     if (len == 0) return; /* blank line */
@@ -765,6 +772,11 @@ static void shell_dispatch(void) {
     if (MATCH("reboot")) { cmd_reboot();  return; }
     if (MATCH("ping"))   { cmd_ping();    return; }
     if (MATCH_CMD("state")) { cmd_state(arg, arg_len); return; }
+    if (MATCH_CMD("chesi")) {
+        if (cmd_overflow) { STATE_EMIT("[CHESI] error reason=text\n"); return; }
+        chesi_room_command(arg, arg_len);
+        return;
+    }
 
 #undef MATCH
 #undef MATCH_CMD
@@ -814,6 +826,8 @@ void shell_run(void) {
         char c = 0;
         bool from_serial = false;
 
+        chesi_auto_poll();
+
         /* Poll both input sources; sleep until the next IRQ when idle.
          * Serial RX has no IRQ enabled, so the 100 Hz timer bounds the
          * polling latency to ~10ms. */
@@ -833,6 +847,7 @@ void shell_run(void) {
             console_newline();
             if (from_serial) serial_write("^C\n");
             cmd_len = 0;
+            cmd_overflow = false;
             memset(cmd_buf, 0, sizeof(cmd_buf));
             shell_prompt();
             continue;
@@ -845,6 +860,7 @@ void shell_run(void) {
             cmd_buf[cmd_len] = '\0';
             shell_dispatch();
             cmd_len = 0;
+            cmd_overflow = false;
             memset(cmd_buf, 0, sizeof(cmd_buf));
             shell_prompt();
             continue;
@@ -869,8 +885,9 @@ void shell_run(void) {
             cmd_buf[cmd_len++] = c;
             console_putchar(c);
             if (from_serial) serial_putchar(c);
+        } else {
+            cmd_overflow = true;
         }
-        /* else: line too long — silently drop */
     }
 }
 

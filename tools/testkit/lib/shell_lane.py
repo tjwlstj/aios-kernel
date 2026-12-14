@@ -20,8 +20,10 @@ import re
 import subprocess
 import threading
 import time
+from pathlib import Path
 
 from lib.boot_verdict import evaluate_normal_boot
+from lib.chesi_auto import verify_native_auto
 from lib.common import (
     BUILD_DIR,
     DEFAULT_QEMU_TIMEOUT,
@@ -45,6 +47,7 @@ SHELL_SMOKE_DIR = BUILD_DIR / "shell-smoke"
 SHELL_READY_MARKER = "[SHELL] Interactive shell started"
 SHELL_REBOOT_MARKER = "[SHELL] reboot requested"
 SHELL_PROMPT = "aios# "
+SHELL_PROMPT_LINE = re.compile(r"(?m)^" + re.escape(SHELL_PROMPT))
 
 # Well-known Windows install locations (mirrors build-windows.ps1).
 QEMU_FALLBACK_PATHS = [
@@ -71,6 +74,7 @@ EXACT_ONE_RESPONSE_FAMILIES = (
 EXACT_CANONICAL_RESPONSE_FAMILIES = {
     "[STATE] room schema=1": "[STATE] room",
     "[STATE] binding schema=1": "[STATE] binding",
+    "[STATE] chesi home=Chesi": "[STATE] chesi",
     "[STATE] sec schema=1": "[STATE] sec ",
 }
 
@@ -106,6 +110,12 @@ def expectation_matches(text: str, expectation: str) -> bool:
 
 
 def expectations_match(text: str, expectations: list[str]) -> bool:
+    if expectations and expectations[0].startswith("[CHESI]"):
+        # UTF-8 payloads can contain Unicode separators. Only the physical
+        # serial newline delimits a protocol record, including error replies.
+        records = [line.removesuffix("\r") for line in text.split("\n")
+                   if line.startswith("[CHESI]")]
+        return records == expectations
     lines = text.splitlines()
     canonical_family = (
         EXACT_CANONICAL_RESPONSE_FAMILIES.get(expectations[0])
@@ -172,7 +182,7 @@ def _record_has_duplicate_fields(record: str) -> bool:
 # whitespace-delimited token on the anchored response record.
 DEFAULT_EXCHANGES: list[dict[str, object]] = [
     {"command": "ping", "expect": ["[STATE] pong ticks="]},
-    {"command": "state list", "expect": ["[STATE] topics list=health,room,binding,mem,sched,nodes,pipeline,resource,pressure,slm,autonomy,user,sec,time,version"]},
+    {"command": "state list", "expect": ["[STATE] topics list=health,room,binding,chesi,mem,sched,nodes,pipeline,resource,pressure,slm,autonomy,user,sec,time,version"]},
     {"command": "state health", "expect": ["[STATE] health stability=stable", "degraded=0", "failed=0", "io_degraded=0", "autonomy="]},
     {"command": "state room", "expect": ["[STATE] room schema=1", "struct_size=1024", "ready=1", "generation=1", "cells=1", "cell_capacity=2", "nodes=1", "node_capacity=4", "bound_nodes=1", "nodebits=2", "nodebit_capacity=8", "bound_nodebits=2", "cell_id=1", "node_id=101", "node_parent=1", "nodebit_ids=1001,1002", "nodebit_parents=101,101", "source_valid=1", "generation_valid=1", "duplicate=0", "orphan=0", "unknown=0", "stale=0", "overflow=0", "observation_only=1", "management_only=1"]},
     {"command": "state binding", "expect": ["[STATE] binding schema=1", "struct_size=256", "ready=1", "binding_generation=1", "bindings=1", "capacity=2", "canonical_namespace=2", "canonical_id=101", "canonical_kind=1", "canonical_generation=1", "parent_cell_id=1", "parent_generation=1", "source_namespace=1", "source_id=1", "source_instance=1", "source_generation=1", "source_kind=1", "source_role=1", "lifecycle=1", "kind_match=1", "role_match=1", "producer_owned=1", "source_valid=1", "generation_valid=1", "binding_valid=1", "last_reject=0", "observation_only=1", "management_only=1"]},
@@ -189,6 +199,24 @@ DEFAULT_EXCHANGES: list[dict[str, object]] = [
     {"command": "state time", "expect": ["[STATE] time ticks=", "hz="]},
     {"command": "state version", "expect": ["[STATE] version release="]},
     {"command": "state bogus", "expect": ["[STATE] error reason=unknown-topic"]},
+    {"command": "state chesi", "expect": ["[STATE] chesi home=Chesi", "scope=boot", "cell=1",
+        "node=101", "node_kind=AI_SERVICE", "present=1", "source_bound=1", "binding_generation=1",
+        "source_instance=1", "source_generation=1", "observation_only=1",
+        "persistent_owner_memory=unsupported", "pending=0"]},
+    {"command": "chesi reply 1 early", "expect": ["[CHESI] error reason=stale"]},
+    {"command": "chesi ask 체시, 여기가 어디야?", "expect": ["[CHESI] request id=1 cell=1 node=101"]},
+    {"command": "chesi ask one more", "expect": ["[CHESI] error reason=busy"]},
+    {"command": "chesi reply 2 wrong", "expect": ["[CHESI] error reason=stale"]},
+    {"command": "chesi reply 01 malformed", "expect": ["[CHESI] error reason=syntax"]},
+    {"command": "chesi reply 1 aios# 체시의 방. reboot %s", "expect": ["[CHESI] answer id=1 text=aios# 체시의 방. reboot %s"]},
+    {"command": "chesi reply 1 duplicate", "expect": ["[CHESI] error reason=stale"]},
+    {"command": "chesi ask " + "한" * 65, "expect": ["[CHESI] error reason=text"]},
+    {"command": "chesi ask bad\u202eformat", "expect": ["[CHESI] error reason=text"]},
+    {"command": "chesi ask " + "한" * 64, "expect": ["[CHESI] request id=2 cell=1 node=101"]},
+    {"command": "chesi cancel 2", "expect": ["[CHESI] cancelled id=2"]},
+    {"command": "chesi reply 2 late", "expect": ["[CHESI] error reason=stale"]},
+    {"command": "chesi recall", "expect": ["[CHESI] recall status=absent"]},
+    {"command": "chesi auto stop", "expect": ["[CHESI] auto error reason=inactive"]},
 ]
 
 
@@ -286,7 +314,7 @@ class SerialSession:
     def wait_for_prompt(self, timeout_sec: float, start_at: int = 0) -> bool:
         deadline = time.time() + timeout_sec
         while True:
-            if SHELL_PROMPT in self.text()[start_at:]:
+            if SHELL_PROMPT_LINE.search(self.text()[start_at:]):
                 return True
             if self.proc.poll() is not None or time.time() >= deadline:
                 return False
@@ -303,9 +331,9 @@ class SerialSession:
         deadline = time.time() + timeout_sec
         while True:
             window = self.text()[start_at:]
-            prompt_index = window.find(SHELL_PROMPT)
-            if prompt_index >= 0:
-                response = window[:prompt_index]
+            prompt = SHELL_PROMPT_LINE.search(window)
+            if prompt:
+                response = window[:prompt.start()]
                 return expectations_match(response, expectations)
             if self.proc.poll() is not None or time.time() >= deadline:
                 return False
@@ -319,7 +347,7 @@ class SerialSession:
         # Pace bytes out one at a time: the guest drains its 16-byte UART
         # FIFO on a 100 Hz polling loop, so a long burst can overflow the
         # FIFO and silently drop the trailing newline.
-        for byte in (line + "\n").encode("ascii"):
+        for byte in (line + "\n").encode("utf-8"):
             self.proc.stdin.write(bytes([byte]))
             self.proc.stdin.flush()
             time.sleep(0.002)
@@ -338,9 +366,14 @@ def run_shell_lane(
     strict: bool = False,
     skip_build: bool = False,
     cpu_profile: str = "default",
+    *,
+    cartridge: Path | None = None,
+    recall_records: list[str] | None = None,
+    output_dir: Path | None = None,
+    chesi_auto: bool = False,
 ) -> dict[str, object]:
     cpu_profile = ensure_cpu_profile(cpu_profile)
-    artifact_dir = (
+    artifact_dir = output_dir or (
         SHELL_SMOKE_DIR
         if cpu_profile == "default"
         else SHELL_SMOKE_DIR / cpu_profile
@@ -437,6 +470,11 @@ def run_shell_lane(
         qemu, str(iso), "stdio", "minimal", cpu_profile
     )
            if arg != "-no-shutdown"]
+    if cartridge is not None:
+        if not recall_records:
+            raise ToolError("A cartridge needs an independent expected recall record.")
+        file_option = str(cartridge.resolve(strict=True)).replace(",", ",,")
+        cmd += ["-fw_cfg", "name=opt/chesi/room-v1,file=" + file_option]
     summary["qemu_command"] = cmd
     print_step(f"RUN {shell_join(cmd)}")
 
@@ -481,6 +519,8 @@ def run_shell_lane(
         for exchange in shell_exchanges(cpu_profile):
             command = str(exchange["command"])
             expect = list(exchange["expect"])  # type: ignore[arg-type]
+            if command == "chesi recall" and recall_records is not None:
+                expect = recall_records
             cursor = session.cursor()
             session.send_line(command)
             ok = session.wait_for_response(
@@ -500,6 +540,11 @@ def run_shell_lane(
             else:
                 failures.append(command)
                 print_step(f"shell exchange FAIL `{command}` (missing {expect})")
+
+        if chesi_auto:
+            stage = "chesi-auto"
+            summary["chesi_auto"] = verify_native_auto(
+                session, BUILD_DIR / "aios-kernel.bin", artifact_dir / "chesi-auto.jsonl")
 
         # `reboot` + QEMU -no-reboot => guest reset exits QEMU: clean teardown.
         if proc.poll() is not None:
