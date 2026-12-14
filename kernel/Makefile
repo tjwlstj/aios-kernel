@@ -33,7 +33,8 @@ TEST_TIMEOUT ?= 12
 # Flags
 ASMFLAGS    = -f elf64
 # Keep the freestanding bool typedef in kernel/types.h valid on C23-default compilers.
-CFLAGS      = -std=c11 -ffreestanding -nostdlib -nostdinc -fno-builtin \
+# Early boot and the default QEMU CPU cannot assume BMI2 or other optional extensions.
+CFLAGS      = -std=c11 -march=x86-64 -mtune=generic -ffreestanding -nostdlib -nostdinc -fno-builtin \
               -fstack-protector-strong -mstack-protector-guard=global \
               -mno-red-zone -mno-mmx -mno-sse -mno-sse2 \
               -Wall -Wextra -Wno-unused-parameter -O2 \
