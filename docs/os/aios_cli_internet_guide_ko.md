@@ -16,7 +16,7 @@
 >
 > 성숙도: H2-a 실행 환경은 `PARTIAL`; 실제 Linux 개발 VM에서 대화형 CLI와
 > DNS·HTTP·인증서 검증 HTTPS를 로컬 검증했다(§6).
-> 기본 및 현재 v0.7 모델 운영 이미지의 반복 부팅·실제 모델 질문은 `SUPPORTING/PARTIAL`로 별도 검증했다.
+> 보존된 기본 이미지의 반복 부팅과 v0.7 모델 이미지의 실제 질문은 `SUPPORTING/PARTIAL`로 별도 검증했다.
 > 별도 장애 복사본의 recover·즉시 종료도 검증했으며 전체 bound H2/H3와 범용 설치·업데이트·복구는 후속이다.
 >
 > 문서 수명주기: 활성 / 공식 문서 검토일: 2026-09-03
@@ -48,6 +48,14 @@ authorize가 완성됐다고 표시하지 않는다. 시작·하드웨어 관측
 
 ## 2. 실행하고 사용하기
 
+2026-12-12에 확인한 실행 경로는 다음과 같다.
+
+| 목적 | 매체와 조건 |
+|---|---|
+| 오프라인 장치·서비스 조회 | [기본 BIOS CD](../../tools/testkit/README.md#aios-기본-콘솔-iso-부팅하기). 작업본 전용 도구로 만들며 가상 NIC와 모델이 없다. 방 프로필은 승인한 데이터용 디스크를 추가한다. |
+| DNS·HTTP(S) 또는 v0.10 모델 질문 | 아래 Linux 개발 VM. 모델은 `-Agent`로 준비한다. 질문 취소 실증은 `-TaskSmoke`에 한정한다. |
+| 보존된 설치 환경 재사용 | 아래 `Start-AiosImage.cmd`. 선택한 디스크의 CLI 버전과 모델 유무가 적용된다. |
+
 모델 포함 운영 이미지가 준비된 Windows 호스트에서는 저장소 루트에서
 [Start-AiosImage.cmd](../../tools/hosted/Start-AiosImage.cmd)를 다음과 같이 실행한다.
 
@@ -55,14 +63,14 @@ authorize가 완성됐다고 표시하지 않는다. 시작·하드웨어 관측
 .\tools\hosted\Start-AiosImage.cmd -Agent
 ```
 
-`-Agent`는 저장한 모델 기본 선택을 사용하며 이 문서의 로컬 검증 호스트에서는 CLI v0.7의
+`-Agent`는 저장한 모델 기본 선택을 사용하며 당시 로컬 검증 호스트에서는 CLI v0.7의
 `model-image-05-user`를 선택했다. `-Agent` 없이 실행하면 별도 basic 프로필을 사용하며 같은 호스트의
 `local-basic`은 모델이 없는 CLI v0.6 이미지다. 두 경로 모두 검증 원본을 보존하고
 영속 사용자 복사본으로 부팅하며, 운영 중 host 로그인·패키지 설치·소스 공유 없이
 AIOS CLI로 들어간다. 각 이미지의 실제 부팅·설정/history 보존 증거와 기본 이미지
 선택·되돌리기 방법은 [운영 이미지 가이드](aios_operating_image_guide_ko.md)에 기록했다.
-이미지·모델·선택 상태는 Git checkout에 포함되지 않는다. 새 환경은 해당 가이드의
-§7(basic) 또는 §9.2(모델)에서 Build·Smoke·Run으로 준비한다.
+이미지·모델·선택 상태는 Git checkout에 포함되지 않는다. 해당 가이드 §7(basic)과 §9.2(모델)는 이전 버전의
+절차다. v0.10은 [이미지 소스 계약](aios_operating_image_guide_ko.md#image-source-contract)이 아직 충족되지 않는다.
 
 Linux 개발 VM을 준비하는 Windows 경로는 [Start-AiosConsole.cmd](../../tools/hosted/Start-AiosConsole.cmd)를
 실행하거나 저장소 루트에서 다음 명령을 사용한다.
@@ -84,7 +92,7 @@ Linux에서는 Python 3.11 이상, 시스템 CA 인증서와 정상적인 네트
 뒤 직접 실행할 수 있다. 매번 새 결과 디렉터리를 사용한다.
 
 ```bash
-python3 hosted/linux/aios-console.py --artifact-dir build/hosted-console/<new-run>
+python3 hosted/linux/aios-console.py --artifact-dir "build/hosted-console/$(python3 -c 'import uuid; print(uuid.uuid4())')"
 ```
 
 콘솔에서 다음 순서로 사용할 수 있다. 아래는 입력 예이며 성공한 실행 로그가 아니다.
@@ -113,7 +121,9 @@ aios> exit
 | `backend status\|start\|stop\|restart\|recover` | MAIN과 별도인 모델 backend의 수명·준비 상태; `recover`는 v0.7의 동일 CLI 보유 lease 범위 |
 | `agent status\|start\|stop\|restart` | 실제 모델을 사용하는 별도 MAIN 서비스의 수명·상태 |
 | `room status\|discover\|bind\|reconcile` | MAIN source의 명시적 발견·결속·재결속 |
-| `ask TEXT` | 현재 유효하게 결속된 MAIN에 실제 모델 요청 |
+| `space` | v0.8 이후 MAIN의 환경 관측 갱신 |
+| `ask TEXT` | 유효하게 결속된 MAIN에 질문 제출. v0.10은 접수된 질문의 UUID를 반환 |
+| `task status\|result\|cancel UUID` | v0.10의 진행·결과 조회와 동일 소유 조건의 취소 |
 | `cell status\|activate\|deactivate` | 기존 Cell 1의 관리 활성 상태·세대·결속 상태; 비활성화는 프로세스 중지가 아님 |
 | `resources link\|status\|sample` | 명시적 MAIN/backend 관계와 각각의 CPU/RSS·unattributed system PSI |
 | `clear` | 대화형 터미널 화면 정리 |
@@ -125,13 +135,14 @@ aios> exit
 
 설치된 모델을 쓰려면 Windows에서 `Start-AiosImage.cmd -Agent`로 부팅한 뒤
 `backend start`, `agent start`, `room discover`, `room bind`, `ask ...`를 사용한다.
-별도 개발 VM을 준비할 때는 `Start-AiosConsole.ps1 -Agent`를 사용한다.
+별도 개발 VM의 `Start-AiosConsole.ps1 -Agent`는 실행기가 먼저 backend를 시작한다.
+이 경우 `agent start`부터 진행한다. `-TaskSmoke`에서는 같은 CLI가 backend를 시작한다.
 v0.10의 `ask`는 UUID 접수 뒤 프롬프트로 돌아온다. 같은 CLI에서
 `task status <UUID>`, `task result <UUID>`, `task cancel <UUID>`로 진행·결과·명시적 취소를
 연결한다. 취소는 같은 CLI가 시작해 소유한 backend에 한정하며 접수와 실제 종료를 구분한다.
 기존 동기 `SpaceSmoke`와 별도 TaskSmoke의 한정 실제 모델 PASS·미완료 이미지 범위는
 [환경 문맥 가이드](aios_space_context_guide_ko.md)를 따른다. 기존 운영 이미지의 버전은 별도다.
-현재 CLI v0.7/session schema 7은 runtime source 31개, MAIN protocol/run schema 4는
+보존된 CLI v0.7/session schema 7은 runtime source 31개, MAIN protocol/run schema 4는
 source 24개를 기록한다. [MAIN 가이드](aios_agent_binding_guide_ko.md),
 [자원 관측 가이드](aios_resource_observation_guide_ko.md),
 [Cell 수명 가이드](aios_cell_lifecycle_guide_ko.md)가 각 명령의 계약과 실제 증거를 소유한다.
@@ -139,7 +150,7 @@ Cell 1 관리 전이는 `PARTIAL`이며 이전 v0.5 `cell-01`의 로컬 Linux·�
 MAIN/backend는 살아 있고, 재활성화 뒤 `room discover`, `room reconcile`, `resources link`가
 필요하다. `-CellSmoke -GuestTests`로 이 별도 시나리오를 실행한다.
 이 Cell 실행은 당시 v0.5 소스로 보존되며 현재 소스의 검증 완료를 뜻하지 않는다.
-현재 backend 관리와 receipt schema 2의 MAIN 실제 요청 대상 결속은 `backend-02`에서
+v0.6의 backend 관리와 receipt schema 2의 MAIN 실제 요청 대상 결속은 `backend-02`에서
 로컬 Linux·실제 모델·교체 후 요청 거부·명시적 복구·자원 관측·인터넷·정상 종료와
 당시 소스 독립 재검증을 통과했다. `backend-02`는 보존된 소스의 증거이며 이후 변경된
 현재 소스의 실행 검증을 대신하지 않는다. 성숙도는 `PARTIAL`을 유지한다.
@@ -192,10 +203,11 @@ py -3 -m unittest discover -s tools/hosted/tests -p "test_*.py" -q
 
 첫 명령은 새 결과 디렉터리를 만들며 실제 Linux 테스트·CLI·인터넷 명령과 정상 종료를
 확인한다. `-ArtifactDirectory <new-directory>`로 결과 위치를 지정할 수 있다.
-실행 도구가 출력한 경로를 아래 두 위치에 동일하게 넣어 보존된 증거를 재검증한다.
+실행 도구가 출력한 결과 폴더의 경로를 입력해 보존된 증거를 재검증한다.
 
 ```powershell
-py -3 tools/hosted/verify_console.py <outerdir> --execution --require-live --require-internet --source-root <outerdir>/runtime-source
+$run = (Resolve-Path -LiteralPath (Read-Host '콘솔 실행 결과 폴더') -ErrorAction Stop).Path
+py -3 tools/hosted/verify_console.py $run --execution --require-live --require-internet --source-root (Join-Path $run 'runtime-source')
 ```
 
 `--require-internet`은 실제 통신 성공이 필요한 acceptance에 사용한다. 사용자가
@@ -295,12 +307,12 @@ CLI 소실·재부팅 이후 복구와 필요한 worker·cgroup의
 지원 기준선은 후속이며, resource apply는
 K5 principal/ownership·권한 분리·rollback 증거 뒤의 단계로 유지한다.
 
-현재 v0.7은 같은 CLI가 생존 중 확보한 child pidfd를 사용해 supervisor 소실 뒤
+v0.7에서는 같은 CLI가 생존 중 확보한 child pidfd를 사용해 supervisor 소실 뒤
 `backend recover`로 명시적 정리를 수행한다(`PARTIAL`, 실제 Linux·모델 기록의 별도 독립 재검증 PASS; 원본 FAIL 보존).
 결과는 정상 `STOPPED`와 다른 `RECOVERED`이며 새 backend·MAIN 시작과 재결속은 명시적이다.
 정확한 한도·실패 계약은 [backend 수명 가이드](aios_backend_lifecycle_guide_ko.md)를 따른다.
 
-현재 CLI 0.7/session 7의 설치 모델 이미지는 `model-image-05`에서 source 35개를 고정하여
+보존된 CLI 0.7/session 7의 설치 모델 이미지는 `model-image-05`에서 source 35개를 고정하여
 online·offline 두 부팅 45명령, 실제 질문·재결속·인터넷·정상 종료와 독립 재생을 통과했다.
 전용 0.7 실행기 (`build/hosted-image-v07/Start-Aios-0.7.cmd`)는 별도 `model-image-05-user`를
 사용하며 실제 버전·상태 조회·종료 세 명령도 PASS다. 기존 v0.6 `local-model`·기본 포인터는 보존한다.

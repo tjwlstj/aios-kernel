@@ -19,8 +19,13 @@
 | `testkit/kernel/build-windows.ps1` | Windows 커널 빌드/부팅 전용 스크립트 |
 | `testkit/fixtures/` | 부팅 baseline fixture |
 | `platform/` | Linux-hosted substrate resource manifest와 fail-closed guard |
+| [`hosted/`](hosted/) | 개발 VM·설치 이미지 준비, 서비스와 방·워커 시험 |
+| [`research/`](research/) | 연구 비교와 [Lean 전이 대조](research/formal/room/check.py) |
+| [`check_docs.py`](check_docs.py) | 오프라인 Markdown 경로·제목·코드 블록·색인 검사 |
 
 ## 사용 (저장소 루트에서)
+
+[기술 표준](../docs/meta/technical_standards_ko.md)에 따른 문서 구조 점검은 Windows에서 `py -3 -B -X utf8 tools/check_docs.py`, Linux에서 `python3 -B tools/check_docs.py`로 실행한다. 사용자 데이터와 VM이 필요 없다.
 
 ```bash
 python tools/testkit/aios-testkit.py all --strict          # 커널 + OS 스모크

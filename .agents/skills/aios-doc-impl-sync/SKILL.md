@@ -1,58 +1,38 @@
 ---
 name: aios-doc-impl-sync
-description: Use when updating AIOS README files, design documents, gap reports, architecture notes, handoff notes, or roadmaps — and, in the reverse direction, whenever a code change adds, renames, or promotes a documented surface (syscall, shell state topic, boot marker, selftest line, maturity label). Ground every maturity claim in current code and verification evidence, keep implemented, partial, scaffolded, planned, and research states distinct, and move every mirror document in the same patch.
+description: "AIOS 기술표준, README, 설계, 로드맵, 인계서, 신선도 원장 정비 또는 코드가 문서화된 syscall, state, marker, 성숙도 표기를 바꿀 때 사용한다."
 ---
 
 # AIOS Documentation and Implementation Sync
 
-Prevent optimism drift between AIOS documentation and the repository — in both
-directions. Docs must not claim more than the code proves, and the code must not
-ship surfaces the top-level docs still deny. The canonical failure this skill
-exists to stop: commit a03b3c2 (2026-08-02) shipped `SYS_INFO_RESOURCE` and
-`state resource`, updated `PROJECT.md` and `docs/`, but left `CLAUDE.md` and
-`README.md` claiming neither existed.
+## Trace each changed fact
 
-## Product purpose and freshness
+1. Start at `AGENTS.md` and `docs/meta/technical_standards_ko.md`. Use
+   `docs/meta/integrated_work_guide_ko.md` for the owner and lifecycle.
+   Compare the implementation, public interface, verifier, CI and artifact.
+   Check `$aios-kernel-room-architecture` for hierarchy or attribution claims.
+2. Record the exact target, input identity, command, verdict and missing proof.
+   Preserve original run dates, failures, source snapshots and historical labels.
+   Keep current content review separate from rerunning evidence.
+3. Search for the old wording, symbols and commands across the repository.
+   Update every affected mirror, navigation link and corresponding row in
+   `docs/meta/document_freshness_registry_ko.md` together. For skill edits,
+   check the index, `SKILL.md` discovery text and `agents/openai.yaml`.
 
-Use `docs/meta/aios_product_direction_ko.md` for product purpose,
-`docs/meta/minimal_io_and_maturity_workflow_ko.md` for the single global queue,
-and `docs/meta/document_freshness_registry_ko.md` for review scope, evidence dates,
-and recheck triggers. Content review and runtime verification are separate events.
-Record only the scope actually checked; preserve original source snapshots and
-historical verdicts. Update the affected registry row with the owning guide.
-
-## Establish the source of truth
-
-1. Inspect `git status --short --branch` and preserve unrelated changes.
-2. Read `CLAUDE.md`, `PROJECT.md`, `docs/meta/codex_handoff_tips_ko.md`, and the
-   nearest subsystem design.
-   For Kernel Room, Cell, Node, NodeBit, Axis Gate, Orbit, or attribution
-   claims, also read `docs/kernel-room/kernel_room_management_model_ko.md` and
-   use `$aios-kernel-room-architecture`.
-3. Locate the implementation, public headers, host verifier, CI lane, and
-   generated artifact that support the claim.
-4. Search every document that repeats the changed status, command, marker, ID,
-   or milestone.
-5. Record mismatches before editing prose.
-
-## Sweep the mirror surfaces (same patch, no exceptions)
-
-Some facts are intentionally duplicated across files. When any one copy changes,
-update every mirror in the same patch:
+## Update all affected surfaces in the same patch
 
 | Surface | Coupled sites |
 |---|---|
-| Shell `state` topic list | `kernel/core/shell.c` (`state_list`) · `CLAUDE.md` "Interactive Shell Lane" · `tools/testkit/lib/shell_lane.py` `DEFAULT_EXCHANGES` · `docs/tools/testkit_guide_ko.md` |
-| Syscall existence and maturity | `kernel/include/runtime/ai_syscall.h` · the subsystem bullet in `CLAUDE.md` · `PROJECT.md` §5 invariants · `README.md` "Current Status" · the nearest design doc |
-| Boot markers / selftest PASS lines | kernel source emitting the line · `CLAUDE.md` "Smoke Test Checkpoints" · testkit anchors (`boot_log.py`, `shell_lane.py`, `EXACT_REQUIRED_RECORDS`) |
-| Kernel Room gate ranges | `kernel/core/kernel_room.c` · the gate-coverage bullets in `CLAUDE.md` and `PROJECT.md` |
-| Product purpose and interaction outcomes | product direction canon · global workflow · agent operating contract · README/PROJECT/CLAUDE · relevant domain hubs |
-| Kernel Room hierarchy and direction | `docs/kernel-room/kernel_room_management_model_ko.md` · `docs/kernel-room/development_guide_ko.md` · `CLAUDE.md` · `README.md` · `PROJECT.md` · handoff/current roadmap |
-| Maturity labels (`CURRENT`/`PARTIAL`/`SCAFFOLD`/`PLANNED`) | `README.md` · `PROJECT.md` · `CLAUDE.md` · design docs must agree for the same feature |
+| Shell `state` topics | `kernel/core/shell.c` (`state_list`), `CLAUDE.md`, `tools/testkit/lib/shell_lane.py` (`DEFAULT_EXCHANGES`), `docs/tools/testkit_guide_ko.md` |
+| Syscall existence and maturity | `kernel/include/runtime/ai_syscall.h`, top-level mirrors, subsystem design |
+| Boot markers and selftests | Source, `CLAUDE.md`, `boot_log.py`, `shell_lane.py`, `boot_verdict.py` (`EXACT_REQUIRED_RECORDS`), PowerShell checks |
+| Kernel Room gates and hierarchy | `kernel/core/kernel_room.c`, management model, development guide, top-level mirrors, roadmap and handoff |
+| Product purpose | Product direction, global workflow, agent contract, top-level mirrors and relevant guides |
+| VM launch, persistent Room, worker workflow | CMD entry points, `tools/testkit/README.md`, runner and independent replay, OS guide |
+| Learning or recall claims | `docs/kernel-room/chesi_os_ko.md`, matching observer, verifier, protocol and artifact |
 
-Before finishing, `rg` the *previous* wording of the changed claim (for example
-the old topic list string, "exists yet", or a stale `PLANNED`) across
-`CLAUDE.md`, `README.md`, `PROJECT.md`, and `docs/` and resolve every hit.
+Top-level mirrors are `CLAUDE.md`, `README.md`, and `PROJECT.md`. Check all
+three for changed maturity labels and stale denials, even for a code-first edit.
 
 ## Use bounded maturity labels
 
@@ -63,27 +43,18 @@ the old topic list string, "exists yet", or a stale `PLANNED`) across
 - `RESEARCH`: an optional hypothesis or experiment, not an implementation
   maturity level.
 
-Do not promote a feature to `CURRENT` from declarations, stubs, probe logs, or a
-single happy-path observation. Name the missing evidence explicitly.
-
-## Edit with implementation precision
-
-- Name concrete files, symbols, commands, profiles, and artifacts.
-- Separate current behavior from future architecture in different sections.
-- State supported and unsupported targets rather than describing the union as
-  complete.
-- Keep bootstrap, probe, init, data path, and production support distinct.
-- Keep execution substrate maturity separate from direct progress on the
-  `Room -> Cell -> Node -> NodeBit` management model.
-- Preserve historical documents when useful; mark them OLD/REVIEW and point to
-  the current source of truth.
-- Update navigation indexes when adding a canonical document.
+Report `PREPARED`, `NOT_EVALUABLE` and actual verdicts separately.
+Declarations, stubs, probe logs and isolated happy paths do not establish
+`CURRENT` support. Name the missing evidence.
 
 ## Verify the synchronization
 
-1. Re-run the narrow evidence path behind the edited claim when practical.
-2. Check internal links and repository-relative paths.
-3. Search for stale wording and contradictory maturity labels.
-4. Run `git diff --check`.
-5. Report the evidence used, claims intentionally left partial, and any
-   verification lane not run.
+From the repository root run `py -3 -B -X utf8 tools/check_docs.py`
+(Linux `python3 -B -X utf8 tools/check_docs.py`) for relative links, heading
+targets, fenced blocks and document/skill indexes. Check content accuracy
+and runtime evidence separately. Re-run the narrow evidence path when practical.
+Keep probe, init, data path, production support and management progress
+separate. Preserve historical
+`OLD`/`REVIEW` material with a pointer to the current owner. Search again for
+stale claims, check links, commands and fences, and run `git diff --check`.
+Report tested scope, missing proof and skipped lanes.

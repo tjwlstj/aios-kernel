@@ -1,11 +1,12 @@
 ---
 name: aios-kernel-change-guardian
-description: Use when editing AIOS kernel, runtime, scheduler, memory management, HAL, drivers, assembly, linker layout, syscalls, or public headers. Protect low-level invariants with minimal reversible patches and verification matched to risk. Do not use for prose-only work.
+description: "AIOS native 커널과 런타임, MM, 스케줄러, HAL, 드라이버, 어셈블리, 링커, syscall 또는 공개 헤더 코드를 수정할 때 사용한다."
 ---
 
 # AIOS Kernel Change Guardian
 
-Make low-level changes correct, reviewable, and easy to roll back.
+Scope this skill to native code and its public interfaces. Use
+`$aios-linux-substrate-curator` for Linux userspace services.
 
 ## Declare the change contract
 
@@ -16,9 +17,6 @@ Before editing, identify:
 - boot, memory, privilege, interrupt, ownership, and cleanup effects
 - enum, struct layout, syscall, ABI, log, or persistent-format impact
 - the nearest negative test and rollback path
-
-Read `CLAUDE.md`, `docs/meta/codex_handoff_tips_ko.md`, and the nearest design.
-Inspect `git status` and preserve unrelated work.
 
 ## Keep the patch bounded
 
@@ -37,13 +35,10 @@ For privilege, MM, or process work, fail-stop when restoration of CR3, TSS
 proven. For state machines, inspect every transition and default path. For
 autonomy, require a bounded action surface, verifier, and rollback path.
 
-Use `$aios-enum-abi-integrity` for stable numeric contracts and
-`$aios-verification-tooling-guardian` whenever evidence or verdict behavior
-changes. When the slice adds or changes an externally documented surface — a
-syscall, a shell `state` topic, a boot marker, or a selftest line — run the
-`$aios-doc-impl-sync` mirror sweep in the same patch: `CLAUDE.md`, `README.md`,
-`PROJECT.md`, and the nearest design doc must all move together, not just the
-doc closest to the code.
+Use `$aios-enum-abi-integrity` for stable numbers or public layout and
+`$aios-verification-tooling-guardian` for evidence or verdict changes.
+For documented syscalls, state topics, boot markers and selftests, apply
+`$aios-doc-impl-sync` to every affected mirror in this patch.
 
 ## Verify from narrow to broad
 

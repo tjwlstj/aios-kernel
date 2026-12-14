@@ -1,82 +1,51 @@
 ---
 name: aios-linux-substrate-curator
-description: Use when researching, adding, reviewing, or validating Linux substrate references, upstream resource metadata, hosted-backend plans, provenance, SPDX or license boundaries, or proposed Linux code reuse in AIOS. Keep Linux entries source-only, block code import until every license and provenance gate passes, and distinguish verified bounded hosted runtime from planned full acceptance.
+description: "AIOS Linux-hosted 서비스·모델 backend, 운영 이미지, UUID Task, 워커 등록·배정, upstream, SPDX, 출처·코드 재사용 검토에 사용한다."
 ---
 
-# AIOS Linux Substrate Curator
+# AIOS Linux substrate, hosted services and workers
 
-Keep Linux useful as a traceable upstream reference without silently turning a
-resource catalog into imported code or an implemented hosted backend.
+Read `docs/os/linux_hosted_substrate_and_resource_policy_ko.md` fully and inspect
+`tools/platform/resources/linux_substrate_resources.json` first. Inspect
+the matching implementation and evidence. If policy, manifest or guard is
+missing, inconsistent or has unresolved baseline tokens, report the affected
+gap and withhold that acceptance. Never invent schema or marker values.
 
-## Read the authority first
+## Follow the requested boundary
 
-1. Read `docs/os/linux_hosted_substrate_and_resource_policy_ko.md` completely.
-2. Inspect `tools/platform/resources/linux_substrate_resources.json` as the
-   canonical machine-readable resource set.
-3. Inspect the affected repository paths and current maturity evidence.
-4. Run `py -3 tools/platform/linux_resource_guard.py` before accepting or
-   reporting a resource change as valid.
-
-If the document, manifest, or guard is missing, malformed, or contradictory,
-stop the affected advancement and report the exact missing authority. Do not
-invent a replacement schema or relax the guard.
-
-If the canonical document still contains unresolved baseline tokens, treat H0
-exact-baseline closure as incomplete. Do not use that document as release
-evidence or guess the missing schema, action, marker, or verifier values.
-
-## Classify the request
-
-Label the work before changing anything:
-
-- `SOURCE_CURATION`: add or review URLs, revisions, hashes, license metadata,
-  SPDX identifiers, provenance, and intended reference use.
-- `HOSTED_DESIGN`: describe the intended default Linux-hosted userspace-service
-  boundary while distinguishing current bounded execution from new planned features.
-- `IMPORT_PROPOSAL`: evaluate copying, vendoring, translating, generating from,
-  or patching upstream code. Treat this as blocked until every import gate is
-  explicitly satisfied.
-- `AIOS_IMPLEMENTATION`: change native AIOS code. Route the implementation to
-  the appropriate kernel, ABI, verification, or documentation skill in
-  addition to this provenance boundary.
-
-Do not let a source entry automatically authorize a hosted design or code
-import. Do not let a hosted design imply a native-kernel milestone.
-
-For roadmap work, read `docs/meta/aios_product_direction_ko.md` and the single
-queue in `docs/meta/minimal_io_and_maturity_workflow_ko.md`. The H1-before-H2
-sequence is a dependency contract; do not keep scheduling H1 once its acceptance
-has been established. Use the current canon and evidence for bounded hosted status.
-Broad native process/storage expansion and full conformance are not prerequisites
-for the first observe-only hosted slice. H4/H5 still require K5 principal,
-ownership, authorization and separate approval. PID, cgroup, Memory Fabric domain
-or process generation cannot substitute for an `AI_SERVICE` identity without the
-semantic-kind and producer-owned-generation contract.
-
-## Preserve the source-only boundary
-
-- Treat every Linux identity in the resource manifest as source metadata only.
-- Put product runtime under `hosted/`; keep `tools/platform/` limited to the
-  manifest and guard.
-- Use exact upstream identity and immutable revision evidence where the
-  canonical schema requires it.
-- Keep downloaded archives, source trees, patches, generated derivatives, and
-  vendored code outside AIOS implementation paths until import is separately
-  authorized.
-- Do not copy implementation snippets into AIOS as a shortcut around the
-  manifest or provenance process.
-- Do not infer compatibility or permission from popularity, public visibility,
-  a repository name, or a license filename alone.
-- Preserve the distinction between reading an upstream design and deriving or
-  distributing code from it.
-
-The resource guard validates the checked-in contract; it does not by itself
-grant license compatibility, import approval, or runtime support.
+- **Hosted runtime** — Keep product code in `hosted/`. Read
+  `docs/os/aios_backend_lifecycle_guide_ko.md` for MAIN, model processes and
+  rebind. Distinguish H1 replay, bounded H2 observation, full H2/H3 acceptance
+  and native reference tests. Check dependencies against current evidence.
+  Require explicit semantic kind, binding and producer-owned generation for
+  `AI_SERVICE`. PID, cgroup, process generation and Memory Fabric domain alone
+  cannot identify one. H4/H5 need K5 principal, ownership, authorization and
+  separate approval.
+- **Operating image** — Read `docs/os/aios_operating_image_guide_ko.md` and
+  `docs/os/aios_space_context_guide_ko.md`. Compare installed source identities
+  against `validate_manifest` in `tools/hosted/verify_image.py`. For UUID
+  Task check `TASK_SOURCES` in `tools/hosted/verify_console.py`, the boot
+  files and guest actions. Match exact paths and hashes, beyond file counts. Keep console ISO, source-tree tests and historical disk
+  acceptance separate. In `tools/hosted/qemu_image.py`, `build` downloads and
+  `smoke` includes online boots even with `--offline`. For offline work only
+  use a qualified, separate working copy with `run --offline`.
+- **Workers** — Trace `hosted/linux/aios_vm_coordinator.py` and
+  `tools/hosted/run_vm_worker_batch.py` through `worker_id`, fresh `boot_id`,
+  `job_id` and `lease_id`. Test restart, loss, reassignment, stale response,
+  duplicate completion and cancellation. Check capability, observed resources
+  and health evidence separately. Keep SHA-256 jobs distinct from split
+  inference. Use `$aios-driver-bringup-qemu` for isolated PXE tests and
+  `$aios-kernel-room-architecture` for explicit management bindings.
+- **Source curation** — Keep upstream references as metadata only, with
+  `code_import=0`. Preserve per-row `identity_semantics` (`none` or
+  `source_only`). Limit `tools/platform/` to resource and guard work.
+  Pin immutable references where required. Keep archives, source trees,
+  patches, copied snippets and generated derivatives outside implementation
+  paths until authorized. A guard pass proves the manifest contract only.
 
 ## Gate every import proposal
 
-Keep code import blocked until the canonical policy's complete gate is
-evidenced, including at least:
+Collect all evidence required by the canonical policy before any code import.
 
 - exact upstream project, URL, revision, and integrity identity
 - license review under the repository's stated compatibility policy
@@ -89,35 +58,18 @@ If any gate is unknown or only planned, return a source-only or design-only
 result. Never downgrade an unknown field to an empty value that passes by
 omission.
 
-## Keep maturity honest
+## Validate policy or resource edits
 
-- Resource policy, manifest rows, and guard behavior may be `CURRENT` only when
-  their checked-in evidence and regular validation agree.
-- A Linux-hosted backend remains `PLANNED` until executable integration and its
-  stated verification lane exist.
-- Upstream references are not AIOS driver, syscall, scheduler, process, Cell,
-  Node, or NodeBit support.
-- Research comparisons may be `RESEARCH`; they do not advance implementation
-  maturity.
+Run both from the repository root before accepting a change.
 
-Report the exact boundary as `CURRENT`, `PARTIAL`, `SCAFFOLD`, `PLANNED`, or
-`RESEARCH`. Never describe source discovery as implementation progress.
+```powershell
+py -3 tools/platform/linux_resource_guard.py
+py -3 -m unittest discover -s tools/platform/tests -p "test_*.py" -v
+```
 
-## Verify and hand off
-
-For a resource or policy change:
-
-1. Run `py -3 tools/platform/linux_resource_guard.py`.
-2. Run `py -3 -m unittest discover -s tools/platform/tests -p "test_*.py" -v`.
-3. Treat a nonzero exit, missing input, unknown field, duplicate identity,
-   mutable reference, or provenance/license failure as blocking.
-4. Run the narrow documentation and testkit checks required by the changed
-   surface; do not update unrelated baselines.
-5. Report which resources are source-only, which import gates remain open, and
-   the exact verified hosted scope and the separately unimplemented acceptance scope.
-
-Use `$aios-doc-impl-sync` when maturity or guide text changes,
-`$aios-verification-tooling-guardian` when the guard or its CI verdict changes,
-and `$aios-kernel-change-guardian` plus `$aios-enum-abi-integrity` for any later
-native kernel or public numeric contract. This skill never supplies import
-authorization by itself.
+Reject missing input, unknown fields, duplicate identity, mutable references,
+provenance/license failures or nonzero exits. Check affected docs and testkit
+without refreshing unrelated baselines. Route guard/CI rule changes to
+`$aios-verification-tooling-guardian`. Use the kernel and ABI skills for
+native code and public numeric contracts. Report source-only rows, outstanding
+import gates, verified runtime scope and missing acceptance separately.

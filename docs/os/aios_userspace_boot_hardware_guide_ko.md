@@ -17,11 +17,18 @@
 >
 > 문서 수명주기: 활성
 >
-> 공식 문서 검토·최종 갱신: 2026-09-03
+> 공식 문서 검토일: 2026-09-03
+
+**2026-12-12 실행 경로 구분** · 이 문서의 `aios-boot.py`는 Linux 초기화와 장치 관측을 검증한다.
+사용자 콘솔은 [BIOS CD 부팅](../../tools/testkit/README.md#aios-기본-콘솔-iso-부팅하기)을 참고한다.
+이 작업본의 기본 CD는 가상 NIC 없이 실행되고, 방 프로필의 추가 디스크는 승인 기록을 저장한다.
+[PXE 부팅](../../tools/testkit/README.md#디스크-없는-linux-워커를-pxe로-부팅하기)은 별도 가상 워커 시험이다.
+v0.10의 UUID 질문과 취소는 [개발 VM의 TaskSmoke](aios_space_context_guide_ko.md)에서 한정 검증했다.
+[설치 디스크의 동일 흐름](aios_operating_image_guide_ko.md#image-source-contract)은 아직 검증하지 않았다.
 
 후속 사용자 환경은 [CLI·인터넷](aios_cli_internet_guide_ko.md), [MAIN 결속](aios_agent_binding_guide_ko.md),
 [자원 관측](aios_resource_observation_guide_ko.md), [Cell 수명](aios_cell_lifecycle_guide_ko.md) 가이드를 따른다.
-현재 CLI v0.7/session schema 7/source 31개와 MAIN protocol/run 4/source 24개는
+보존된 CLI v0.7/session schema 7/source 31개와 MAIN protocol/run 4/source 24개는
 v0.6에서 도입한 `backend status/start/stop/restart`와 receipt schema 2의 실제 요청 대상 결속을 유지한다.
 [backend 수명 가이드](aios_backend_lifecycle_guide_ko.md)의 확장은 `backend-02`에서 로컬 Linux·
 실제 모델·교체 후 요청 거부·명시적 복구·자원 관측·인터넷·정상 종료와 당시 소스 재검증을
@@ -38,7 +45,7 @@ UID 1000 CLI, 설정/history 보존과 정상 종료를 검증했다(`SUPPORTING
 `Start-AiosImage.cmd`는 검증 원본에서 만든 사용자 디스크를 실행한다. 이 모델 없는
 기본 이미지와 본 문서 §8의 초기 개발 VM 관측, 별도 실제 모델 증거를 구분한다.
 
-현재 v0.7/session 7/source 35개의 모델 이미지는 `model-image-05`에서 online·offline
+당시 v0.7/session 7/source 35개의 모델 이미지는 `model-image-05`에서 online·offline
 두 부팅 45명령, 실제 질문·재결속·인터넷·정상 종료와 독립 재생을 통과했다.
 전용 0.7 실행기 (`build/hosted-image-v07/Start-Aios-0.7.cmd`)의 별도 사용자 사본도 세 명령과
 정상 종료를 실제 검증했다. 기존 v0.6 디스크·포인터와 bootstrap 증거는 보존하며,

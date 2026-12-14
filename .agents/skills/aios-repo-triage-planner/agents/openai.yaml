@@ -1,4 +1,4 @@
 interface:
-  display_name: "AIOS Repo Triage"
-  short_description: "Turn broad AIOS requests into bounded verifiable slices"
-  default_prompt: "Use $aios-repo-triage-planner to turn this AIOS request into the next bounded slice."
+  display_name: "AIOS 프로젝트 검토"
+  short_description: "프로젝트 재개와 방향 문답에 앞서 증거와 우선순위를 대조"
+  default_prompt: "$aios-repo-triage-planner 스킬로 현재 구현과 작업 순서를 대조하고, 다음 결정에 필요한 질문과 검증 방법을 정리해 줘."

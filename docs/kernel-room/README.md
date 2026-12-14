@@ -1,6 +1,13 @@
 # Kernel Room 문서 모음
 
-최종 갱신: 2026-09-13 (환경 문맥·Task의 한정 실제 모델 PASS 경계 동기화)
+2026-12-12에 관리 계층, 체시의 방, 가상 부팅과 실험 기록의 범위를 대조했다.
+
+| 확인할 내용 | 시작할 곳 | 증거가 뒷받침하는 범위 |
+|---|---|---|
+| 사용자가 승인한 기억을 어디에 남기는가 | [체시의 방](chesi_os_ko.md) | 호스트의 소유자 저장소, 별도 Linux VM의 방 디스크, 네이티브에서 읽는 보관 사본은 수명과 쓰기 권한이 다르다. |
+| 어떤 OS가 부팅됐는가 | [가상 부팅 검증](../tools/testkit_guide_ko.md#기본-os-콘솔의-가상-부팅) | 기본 제품은 Linux-hosted다. 네이티브 x86_64의 셸과 계층 검사에는 별도 커널을 쓴다. |
+| 자율 선택이 달라졌는가 | [정리 주기와 행동 가중치](chesi_os_ko.md#행동-한-번-또는-세-번-뒤에-기억-정리하기) · [일주일 수업](chesi_school_ko.md) | 호스트 행동 선택기의 LoRA 실험과 가중치를 고정한 수업을 따로 평가한다. |
+| 새 프로세스나 워커를 언제 Node로 볼 수 있는가 | [관리 모델](kernel_room_management_model_ko.md) · [개발 가이드](development_guide_ko.md) | 식별자·부모·세대·유효성을 확인하는 명시적 결속이 필요하다. |
 
 ## 정본
 
@@ -67,13 +74,14 @@ Room
 
 ### `PLANNED`
 
-- K2 source lifecycle/reconciliation과 hosted source 확대
+- K2의 남은 native live lifecycle/reconciliation과 hosted source 확대
 - K3 runtime/SLM NodeBit namespace projection
-- per-Cell/per-Node pressure와 resource attribution
-- principal과 Axis Gate authorize/enforcement
-- 이전 대화·범용 작업 수정·CLI 소실/재부팅 뒤 자동 재개
+- K4 per-Cell/per-Node pressure와 resource attribution
+- K5 principal과 Axis Gate authorize/enforcement
+- MAIN 이전 대화·범용 작업 수정·CLI 소실/재부팅 뒤 UUID Task 자동 재개
 
-현재 MAIN의 환경 문맥·Task는 [환경 문맥 가이드](../os/aios_space_context_guide_ko.md)가
+체시의 방에서 승인한 다음 작업 문구를 복원해도 실행 중이던 MAIN의 UUID Task나
+backend 핸들이 복원되지는 않는다. 현재 MAIN의 환경 문맥·Task는 [환경 문맥 가이드](../os/aios_space_context_guide_ko.md)가
 계약과 증거를 소유한다. 이전 대화·선택 workspace 자동 문맥은 없다. 실제 전달 문맥·
 소비자/모델·답변/행동은 각 source의 실행으로 연결하며 fixture만으로 완료하지 않는다. 자원 관측은 효율 개선의 비교 증거와 구분한다.
 

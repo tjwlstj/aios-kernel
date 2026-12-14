@@ -10,15 +10,60 @@
 
 작성일: 2026-04-10
 
-최종 갱신: 2026-09-08 (hosted backend recover와 운영 이미지의 버전별 검증 경계)
+가상 부팅 검증일: 2026-12-10 (기본 콘솔, 게스트 방 기록의 재부팅 복원, 두 PXE 가상 워커)
+
+2026-12-12에는 실행기·이미지 구성·검증 코드와 보존된 결과를 대조했다.
+기본 CD와 방 CD의 `framework.json`에 기록된 소스 35개와 38개(공통 35개, 방 전용 3개)의 SHA-256이
+각각 현재 파일과 일치했다. Windows 실행 기록의 `scripts_sha256` 3개도 일치했다.
+이는 파일 대조 결과다. 이날 VM 부팅이나 모델 실행을 반복하지 않았다.
+
+아래 `build/` 경로는 해당 호스트의 기록이다.
+2026-12-15 공개 소스에 `OPEN_AIOS_*.cmd`, CD·방과 가상 워커 도구 및 전용 검증기를 포함했다.
+새로 받은 폴더에서는 [필요한 로컬 원본](../../tools/testkit/README.md)을 먼저 확인한다.
+
+**2026-12-15 기본 콘솔 재검사** · 기존 Linux BIOS ISO의 사용자 공간 파일 35개와 공개용 소스를 대조했다.
+QEMU 10.2.0 TCG에서 디스크와 네트워크 없이 부팅해 서비스 시작·조회·정지를 포함한 콘솔 명령 8개와 정상 종료를 확인했다.
+ISO의 SHA-256은 `83717f1ed498f70c6cf6d03461989239bf085138c32750c69cdcc5f663cc8218`다.
+워커 복구와 가상망 장애는 보존한 기록을 검증기로 다시 읽었다. 새 설치판, PXE와 물리 장비는 이번 검사 범위에서 제외했다.
+
+### 기본 OS 콘솔의 가상 부팅
+
+2026-12-10에 QEMU 10.2.0에서 현재 AIOS Console 0.10.0을 담은 BIOS CD를 부팅했다. GRUB가 커널을 읽고 UID 1000의 `aios>`가 나타났다. 게스트가 가상 CPU 2개와 사용 가능 총 메모리 468.31 MiB를 보고했다. 자동 검사에서는 명령 8개를 주고받았고, 같은 서비스 인스턴스의 시작·조회·정지를 거쳐 게스트가 전원을 껐다. 동일한 커널과 initramfs의 직접 부팅에서도 8개 검사를 통과했다. Windows 대화형 실행기로 같은 CD를 다시 부팅해 `help`, `status`, `exit` 입력도 확인했다. 실행별 원문과 판정은 `build/aios-framework/runs/{bios-01,direct-01,launcher-01}`에 있다. [실행·이미지 재생성 안내](../../tools/testkit/README.md#aios-기본-콘솔-iso-부팅하기)
+
+이 프로필의 성숙도는 `SUPPORTING / PARTIAL`이다. 부팅 세션 동안 RAM에서 동작하며 개인 방·모델·영속 디스크를 연결하지 않는다. 별도 자체 커널은 같은 날 현재 소스에서 새로 빌드해 정규 셸 검사 33개, 사용자 모드 프로그램의 종료값 42, 게스트 재부팅 요청과 QEMU 종료 코드 0을 확인했다. 해당 실측은 `build/framework-native-20261210-01/result.json`에 있다. 운영 이미지 디스크에서의 재부팅 복구는 [운영 이미지 가이드](../os/aios_operating_image_guide_ko.md)의 별도 수락 범위를 따른다.
+
+Windows 기본 실행기도 실제 명령 입력으로 검사했다. 첫 시험에서는 코드 페이지를 바꾸던 `chcp`가 표준 입력 파일을 읽어 게스트에는 `exit`만 도달했다. 종료 코드는 0이었지만 독립 검사는 8개 중 1개만 실행된 것으로 실패를 기록했다. 실행기를 수정한 뒤 같은 파일 입력 방식으로 기본 콘솔 명령 8개, 합성 방에서의 승인·조회·종료 9개, 새 부팅에서의 조회·종료 3개가 직렬 원문과 일치했다. 일반 방 실행기가 고른 디스크와 BIOS 이미지, 실제 Windows 프로세스 계보도 대조했다. 모든 시험은 개인 방과 분리한 복사본에서 수행했다. 판정은 `build/AIOS 부팅 확인 20261210-03/verified-launchers.json`에 남아 있다.
+
+원본 입력·출력과 시험용 사본 전체가 있는 호스트에서만 [독립 검증기](../../tools/testkit/verify_framework_launcher.py)에 **증거 폴더**를 전달한다.
+판정 JSON 한 개만으로는 재생할 수 없다.
+
+```powershell
+py -3 -B -X utf8 tools/testkit/verify_framework_launcher.py "build/AIOS 부팅 확인 20261210-03"
+```
+
+이 실행에서 부팅 매체는 BIOS CD이고, 쓰기 가능한 디스크에는 방 데이터가 있다. 오프라인 콘솔 진입·승인 기록의 부팅 간 복원·정상 종료를 확인했다. v0.10 운영 이미지의 수락 조건에는 설치된 시스템 디스크에서의 직접 부팅과 실제 모델의 UUID Task 답변·취소가 따로 있다. 파일 목록과 현재 생성기·검증기의 불일치는 [운영 이미지 수락 기준](../os/aios_operating_image_guide_ko.md#image-source-contract)에서 확인한다. · [전역 작업 큐](../meta/minimal_io_and_maturity_workflow_ko.md#agent-consumer-next)
+
+### 게스트 방 디스크의 두 번 부팅
+
+같은 날 `room-volume-v1` 프로필에서 영문 표식과 한국어 표식을 담은 독립 합성 방 두 개를 각각 두 번 부팅했다. 첫 부팅에서 승인 전 조회는 변경 전 값을 돌려줬고, 이름·작업의 개별 승인으로 버전이 0에서 1, 2로 올랐다. 다음 부팅의 입력은 `chesi status`, `chesi recall`, `exit`였다. 새 Linux 부팅 ID에서 같은 방·페르소나 UUID와 다섯 필드를 정확히 돌려받고 디스크를 마운트 해제한 뒤 전원을 껐다. 해당 호스트의 원문과 판정은 `build/aios-framework-room/verification/reboot-01`, `reboot-ko-01`에 있다. `--verify-room`이 이 기록을 독립 재생한다. [실행 절차](../../tools/testkit/README.md#껐다-켜도-이어지는-체시의-방)
+
+별도 `missing-01`에서는 게스트가 필수 디스크 부재를 감지하고 콘솔 진입 전에 종료 코드 1을 출력한 뒤 전원을 껐다. 이미 사용한 디스크를 합성 시험에 넘긴 `reused-01`은 VM 실행 전에 거절됐다.
+
+2026-12-10의 첫 강제 종료 시험에서는 콘솔에서 저장 완료한 버전 2가 복구되지 않았다. `build/framework-power-cut-20261210-01/diagnosis.json`에 기록한 디스크 복사본에서 SQLite가 롤백 저널을 복구하자 승인 이력은 버전 1까지만 남았다. 수정된 게스트는 SQLite가 저널 파일을 삭제한 디렉터리까지 동기화한 뒤 승인을 반환한다. 기존 데이터에 유효한 롤백 저널이 남아 있으면 소유권과 Room 형식을 확인한 뒤 SQLite로 복구하고 다시 읽기 전용으로 연다.
+
+새 이미지와 다른 두 합성 디스크에서 미승인 제안이 표시된 직후 QEMU를 강제 종료했다. 새 부팅에서는 두 경우 모두 방과 페르소나 UUID, 버전 2 및 승인된 다섯 필드가 일치했고 대기 제안은 없었다. 종료 직후의 디스크와 다음 부팅 직전 디스크의 SHA-256은 일치했다. ext4 슈퍼블록의 복구 필요 비트가 강제 종료 뒤 설정되고 새 게스트의 정상 종료 뒤 해제됐다. 최종 디스크의 SQLite 무결성 검사와 승인 이력 두 건을 독립적으로 확인했다. 원본은 `build/framework-power-cut-20261210-02`와 `-03`에 있다. 실물 PC나 SSD의 전력 차단은 이 시험 범위 밖이다. [실행 및 재검증 방법](../../tools/testkit/README.md#승인-직후-가상-머신이-강제-종료된-경우)
+
+### 개발 VM의 모델 질문과 설치 이미지 검증
 
 보존된 v0.8 동기 문맥 소비는 `SpaceSmoke`/`verify_agent.py --space`의 해당 source
 계약을 따른다. v0.10은 접수 직후 프롬프트로 돌아오므로 기존 고정 명령 배열을 그대로
 실행한 결과가 Task 완료 증거가 되지 않는다. 별도 `TaskSmoke`는 동일 CLI의 COMMAND/seq/UUID,
 정상 첫 답변, 별도 진행 중 질문의 취소·worker 종료·MAIN의 독립 backend 종료 관측을
 연결한다. 현재 진입은 `Start-AiosConsole.ps1 -TaskSmoke`와
-`verify_agent.py <run-directory> --tasks`이며 통합·검증 중이다. 실제 모델 성공은 아직 기록하지 않는다.
-세부 계약과 보존된 Windows 전체·Linux fixture 결과는 [환경 문맥 가이드](../os/aios_space_context_guide_ko.md)를 따른다.
+`verify_agent.py <run-directory> --tasks`다. 개발 VM의 `task-model-smoke-01`은 실제 모델의
+첫 답변 1건과 별도 진행 중 질문 취소 1건, 전체 backend 종료 관측과 VM 정상 종료를 통과했다.
+두 번의 답변과 보고서 저장·재읽기를 요구하는 `--evidence-report`의 보존 실행 01·02는 실패했다.
+각 실행의 증거와 한계는 [환경 문맥 가이드 §6.3·§6.4](../os/aios_space_context_guide_ko.md)를 따른다.
 
 `tools/hosted/Start-AiosConsole.ps1 -ServiceSmoke -GuestTests`는 일반 Linux 사용자 서비스의
 시작→첫 CLI 종료→두 번째 CLI 재접속→재시작→중지/시작→최종 중지를 검증한다.
@@ -35,14 +80,14 @@ fixture 의미 검증과 live acceptance는 분리하며, 정확한 결과·제�
 CPU/RSS와 Linux system PSI, DNS/HTTPS 및 종료를 검사한다. `verify_agent.py --resources`로
 재생하며 상세 acceptance는 [자원 관측 가이드](../os/aios_resource_observation_guide_ko.md)를 따른다.
 
-현재 CLI v0.7/session schema 7/source 31개와 MAIN protocol/run schema 4/source 24개의
+보존된 CLI v0.7/session schema 7/source 31개와 MAIN protocol/run schema 4/source 24개의
 Cell 경로는 `Start-AiosConsole.ps1 -CellSmoke -GuestTests`다.
 `cell status/activate/deactivate`, parent 세대·결속 무효화·명시적 재결속, 실제 모델 요청과
 CPU/RSS·DNS/HTTPS·정상 종료를 `verify_agent.py <run-directory> --cells`로 검증한다.
 Cell 비활성화는 MAIN/backend 프로세스 중지가 아니며 native Cell lifecycle 증거도 아니다.
 구현은 `PARTIAL`, 로컬 Linux·실제 모델 검증은 v0.5 `cell-01`에서 당시 보존 소스로 통과했으며 최종 결과는
 [Cell 수명 가이드](../os/aios_cell_lifecycle_guide_ko.md)를 따른다. 과거 CLI schema 1~6과
-MAIN run schema 1~3의 증거는 당시 보존 소스로 재생한다. `cell-01`은 현재 v0.7 소스의 검증이 아니다.
+MAIN run schema 1~3의 증거는 당시 보존 소스로 재생한다. `cell-01`의 측정 대상은 당시의 v0.5다.
 
 새 `Start-AiosConsole.ps1 -BackendSmoke -GuestTests`는 제품 backend supervisor 두 수명과
 MAIN 두 수명, 교체 후 요청 거부와 명시적 복구, receipt schema 2의 실제 요청 대상 증거,
@@ -58,19 +103,20 @@ MAIN 재결속·모델 응답·인터넷·정상 종료 기록은 수정된 검�
 원본 실행의 FAIL verdict는 보존하며 재검증 당시 제품 source 31개와 실행 snapshot의 일치를 확인했다.
 재생 진입점은 `verify_agent.py <run-directory> --recovery-smoke`이며 기본으로 해당 실행의
 `runtime-source/`를 사용한다. 베타 형식 정리 뒤 checkout의 byte 차이를 과거 증거에 덮어쓰지 않는다.
-이 실제 개발 VM 증거는 현재 이미지 source 35개의 디스크 복구 acceptance와 구분한다.
+이 실제 개발 VM 증거는 당시 이미지 source 35개의 디스크 복구 acceptance와 구분한다.
 
-설치된 기본 디스크는 `Start-AiosImage.cmd -Action Build -ImageDirectory <새 경로> -GuestTests`
-뒤 같은 경로의 `-Action Smoke`로 검증한다. 실제 `image-07`은 온라인 두 번·오프라인 한 번
+기존 설치 디스크 검증은 `Start-AiosImage.cmd -Action Build -ImageDirectory <새 경로> -GuestTests`
+뒤 같은 경로의 `-Action Smoke`로 진행했다. 이 절차에는 외부 네트워크를 쓰는 단계가 있고 현재 v0.10 소스의
+설치 이미지 계약은 미완료다. 실제 `image-07`은 온라인 두 번·오프라인 한 번
 cold boot, UID 1000 CLI, 설정/history 보존·서비스 cleanup·정상 poweroff를 통과했다.
 당시 v0.6 이미지 source 35개는 CLI source 31개와 boot module 4개이며, 모델을 포함하지 않는
 `SUPPORTING/PARTIAL` 증거다. 기본 `Start-AiosImage.cmd`는 이미 검증된 원본을 보존하고
 사용자 복사본을 실행한다. [운영 이미지 가이드](../os/aios_operating_image_guide_ko.md)가
 실제 판정·검사 개수·실패 이력과 native baseline·모델 실행과의 경계를 소유한다.
 
-현재 v0.7/session 7/source 35개의 `model-image-05`는 별도 정상 모델 이미지로 online·offline
+보존된 v0.7/session 7/source 35개의 `model-image-05`는 별도 정상 모델 이미지로 online·offline
 두 부팅 45명령, 실제 warmup·질문 각 2회, 재결속·인터넷·정상 종료를 검증했다.
-현재 소스 독립 재검증 (`build/hosted-image-v07/model-image-05-replay/report.json`)은 원본 verdict와
+당시 소스 독립 재검증 (`build/hosted-image-v07/model-image-05-replay/report.json`)은 원본 verdict와
 정확히 일치하며 전체 원본 파일을 보존했다. 빌드 당시 Linux 이미지 검사는 53개·skip 0 PASS였고,
 이후 추가된 장애 검증기 검사 수를 소급 합산하지 않는다.
 전용 0.7 실행기 (`build/hosted-image-v07/Start-Aios-0.7.cmd`)의 사용자 사본 세 명령·정상 종료도
@@ -173,6 +219,13 @@ VM 종료는 별도 `vm-verdict.json`에 보존한다.
 
 ### Testkit host unit test
 
+저장소 루트에서 아래처럼 `-t tools/testkit`을 지정한다. 이때 시험은 `tests.*` 패키지로 로드된다.
+작업본의 `test_framework_powercut.py`는 같은 패키지의 `test_framework_room`을 상대 경로로 읽고,
+개별 파일을 검색할 때는 같은 폴더에서 읽는다. 두 방식 모두 같은 다섯 가지 반례·복원 검사를 수행한다.
+두 워커의 기록 재검사까지 하려면 실행 프로세스의 `AIOS_VM_FLEET_TEST_RUN`과
+`AIOS_VM_NETWORK_TEST_RUN`에 각각 완전한 직렬 배정 기록과 TCP 장애 실험 쌍의 디렉터리를 지정한다.
+미지정 시 해당 기록 검사는 건너뛴다. 로컬 실행기를 포함한 소스와 보존 기록은 별도 준비물이다.
+
 ```powershell
 py -3 -m unittest discover -s tools/testkit/tests -t tools/testkit -p "test_*.py" -v
 pwsh -NoProfile -File .\tools\testkit\tests\test_build_windows_verdict.ps1
@@ -259,6 +312,18 @@ entry_gate_mismatch`를 요구한다. 전체 행은 선택한 CPU profile의 can
 exact하게 같아야 한다.
 `default` 결과는 `kernel/build/shell-smoke/`에, `max-smap` 결과는
 `kernel/build/shell-smoke/max-smap/`에 각각 transcript와 summary로 보존한다.
+
+### 두 가상 워커의 독립 SHA-256 작업
+
+사용자 작업 파일은 `tools/hosted/run_vm_worker_batch.py`가 받는다. UTF-8 JSONL 한 줄에 작업 UUID와 텍스트를 넣으면 배치 전용 SQLite DB와 작업별 결과를 얻는다. [배치 실행 예시](../../tools/testkit/README.md#내-작업-파일을-두-워커에서-실행하기)
+
+TCP 배치는 `build_vm_worker_image.py --network --alpine-iso <로컬 ISO>`로 만든 이미지 두 개를 사용한다. `run_vm_worker_batch.py --transport tcp`로 실행하면 게스트가 전용 가상망의 `10.0.2.100:4100`으로 연결해 SHA-256 작업을 받는다. 전용 시험 명령은 `tools/testkit/vm-worker-network-check.py --assets-a <A> --assets-b <B> --out <새 폴더>`다. 짧은 지연에서는 같은 배정의 회복을, NIC 단절에서는 해당 배정을 회수하고 다른 워커가 작업을 완료하는지 검사한다. 실행 중에는 `health.jsonl`에서 상태 변화를 보고, 종료 후에는 `health.json`의 최종 이력을 확인한다. 각 VM의 `network.pcap`과 `wire.json`에는 실제 전송한 입력 텍스트와 반환 결과가 기록된다. [자산 준비와 실행 명령](../../tools/testkit/README.md#전용-가상망에서-tcp로-작업-보내기)
+
+2026-12-10 Windows/QEMU 실측에서 0·18·27·4,096바이트 입력을 두 VM이 두 건씩 처리했다. 동일 배치의 재조회는 VM 부팅 0회였다. 별도 실행에서는 4,096바이트 전송 중 워커 B를 종료한 뒤, 같은 부팅을 유지한 A가 새 배정 번호로 작업을 완료했다. 재현에 사용한 입력과 일반 실행·재조회·장애 주입 기록은 이 작업 폴더의 `build/vm-worker-batch-accept-20261210/`에 있다. 이미 계산한 결과가 늦게 도착하는 경우와 마스터 프로세스 재시작은 `build/vm-worker-fleet-20261210-02/`의 별도 시험에서 검증했다. 각 VM은 전용 PXE 가상망으로 부팅했고 작업 데이터는 직렬 포트를 이용했다.
+
+`tools/testkit/vm-worker-fleet.py`는 서로 다른 UUID의 Linux VM 두 대를 PXE로 부팅하고 직렬 포트로 작업을 배정한다. SQLite 마스터 재시작, 워커 소실 후 재배정, 이전 배정 결과와 취소 이후 결과의 거부를 검사한다. 실행에는 `--assets-a`, `--assets-b`, 새 증거 폴더 `--out`을 주고, 보존한 실행은 `--verify <폴더>`로 다시 확인한다. 로컬 마스터 명령, 오프라인 부팅 자산 준비, 패킷·직렬·DB 기록의 위치는 [Testkit의 두 워커 실행 안내](../../tools/testkit/README.md#두-워커에-독립-작업-배정하기)를 따른다.
+
+2026-12-10 Windows/QEMU의 TCP 일반 배치에서는 0·18·27·4,096바이트 작업을 두 VM이 두 건씩 완료했다. `build/vm-worker-network-20261210-02`의 별도 지연 시험에서 B는 QMP로 3.203초 정지한 뒤 재개 0.422초 만에 다음 하트비트를 보냈고 원래 배정을 마쳤다. NIC 단절 시험에서는 B의 QEMU 프로세스가 살아 있는 동안 마지막 유효 신호에서 6.078초 뒤에 배정을 회수했고 A가 새 배정 번호로 완료했다. 독립 재생은 네 VM의 패킷·상태 전이·종료 기록과 SQLite를 대조한다. `build/vm-worker-network-20261210-02-independent.json`의 판정은 PASS다. 두 조건에서 작업을 각 4건 완료했고 짧은 지연 중 재배정은 0건, 단절 뒤 재배정은 1건이었다. 첫 실행 `01`의 정상 종료 뒤 연결 손실을 중복 기록한 오류는 수정 전의 원본으로 보존했다.
 
 ### 선택적 qemu-mcp 진단 보조 경로 — `PARTIAL`
 

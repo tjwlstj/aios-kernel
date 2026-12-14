@@ -8,8 +8,10 @@
 이 디렉토리는 AIOS native kernel 이후 ring3에서 실행할 상위 OS 계층의 설계와
 host 도구를 둔다. 현재 동작하는 bounded 실행 증거는 `kernel/`이 소유하며,
 이 디렉터리에 장기 실행 userspace 서비스 구현이 존재한다는 뜻은 아니다.
-Linux-hosted 기본 delivery userspace service는 별도 `../hosted/` 도메인이 소유하며,
-이 디렉터리에 섞지 않는다.
+기본 실행 경로는 [Linux-hosted 서비스](../hosted/README.md)다. QEMU에서
+`aios>` 콘솔을 열거나 승인한 방 기록을 이어가려면 [기본 ISO·방 디스크 안내](../tools/testkit/README.md#aios-기본-콘솔-iso-부팅하기)를 따른다.
+자체 x86_64 커널의 `aios#` 셸은 [native Testkit](../tools/testkit/README.md)의
+`aios-testkit.py shell --strict`로 검증한다. 두 부팅 경로의 판정은 별개다.
 
 목적:
 

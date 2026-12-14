@@ -2,7 +2,7 @@
 
 작성일: 2026-04-18
 재정비: 2026-08-10
-최종 갱신: 2026-09-03 (H1 원격 acceptance 완료와 남은 live 경계 반영)
+2026-12-12에 hosted MAIN 재결속과 native 부팅 시 결속의 범위를 대조했다.
 문서 성격: 정본 관리 모델을 설명하는 개념 뷰
 
 > 용어, 성숙도, 구현 순서의 정본은
@@ -62,9 +62,9 @@ pressure source, risk, generation과 bound Node 집합을 가진다.
 Memory Fabric domain은 Cell source 후보다. 그러나 domain 하나를 자동으로 Cell이라
 부르지 않으며, process/ring/service도 명시적인 binding을 거쳐야 한다.
 
-현재 상태: K1 bootstrap Cell record와 그 Node 101의 bounded native SLM source binding은
-구현됐다. hosted source와 live lifecycle/reconciliation은 `PLANNED`; 나머지 subsystem
-seam은 `SCAFFOLD`다.
+K1 bootstrap Cell과 그 Node 101의 native SLM 결속은 `CURRENT`다. 별도
+[hosted Cell 1](../os/aios_cell_lifecycle_guide_ko.md)의 활성 상태·세대 전이와
+MAIN 재결속은 `PARTIAL`이다. 다중 Cell과 native 실시간 수명 관리는 후속이다.
 
 ### Node
 
@@ -74,8 +74,9 @@ active Cell binding을 가져야 한다.
 
 현재 agent tree, runtime NodeBit node, SLM NodeBit node, pipeline owner, process PID는
 서로 다른 namespace다. K1 bootstrap management Node의 exact Cell binding과 Node 101의
-typed SLM MAIN source binding은 구현됐다. 숫자 일치가 아니라 명시적 변환을 사용하며,
-그 밖의 subsystem/hosted source binding은 `PLANNED`다.
+typed SLM MAIN source binding은 구현됐다. [hosted MAIN](../os/aios_agent_binding_guide_ko.md)은
+별도 authority가 결속한다. 두 환경의 Node 번호가 같아도 관리 주체와 실행 인스턴스를 구분한다.
+새 워커나 장치를 연결할 때도 각 source에 맞는 명시적 변환이 필요하다.
 
 ### NodeBit
 
@@ -123,10 +124,12 @@ aggregate node count         == Node-to-Cell binding proof
 | execution Node source | SLM agent tree, process/pipeline ownership | `SCAFFOLD` adapter |
 | NodeBit source | runtime NodeBit, SLM NodeBit catalog | `SCAFFOLD` adapter |
 | Axis classification | Kernel Room gate descriptor table | `CURRENT` metadata |
-| K1 bootstrap hierarchy | `kernel_room_management.c`의 Cell 1/Node 1/NodeBit 2 | `CURRENT` (2026-08-11 strict QEMU/shell 검증) |
+| K1 bootstrap hierarchy | `kernel_room_management.c`의 Cell ID 1 → Node ID 101 → NodeBit ID 1001·1002 | `CURRENT` (2026-08-11 strict QEMU/shell 검증) |
 | native K2-a source binding | `kernel_room_source_binding.c`의 Node 101 ↔ SLM MAIN | `CURRENT` bounded boot-local oracle |
-| hosted/live source reconciliation | 없음 | `PLANNED` |
-| legacy NodeBit projection | 없음 | `PLANNED` |
+| K2 hosted MAIN | [별도 authority](../../hosted/linux/aios_management/binding.py)의 `discover`, `bind`, `reconcile`과 Cell 1 상태 전이 | `PARTIAL` · native의 실시간 교체 추적과 모든 source의 재부팅 후 재결속은 후속 |
+| K3 legacy NodeBit projection | runtime·SLM의 독립된 source 표 | `PLANNED` |
+| K4 Cell/Node 관측 귀속 | [MAIN/backend 관측](../os/aios_resource_observation_guide_ko.md)과 system PSI | `PLANNED` · 프로세스 측정만으로 소유자를 정하지 않는다. |
+| K5 principal·ownership·Axis Gate | syscall 범위 descriptor 9개 | `PLANNED` · 분류 정보만으로 실행을 허가하지 않는다. |
 | Orbit runtime | 없음 | `RESEARCH` |
 
 ## K1 적용 형태
@@ -166,4 +169,5 @@ Node를 결속하고, Node를 NodeBit으로 세분화해 유효한 관리 뷰를
 contract는 OS-neutral H1 trace/replay와 12개 fixture로 옮겨 exact-SHA 원격 acceptance를
 통과했다(`CURRENT`, 2026-09-03). 근거는
 [H1 원격 acceptance 증거 (§13.2)](../os/h1_binding_trace_replay_workplan_ko.md#132-2026-09-03-원격-acceptance-완료)를 따른다.
-후속 live K2/H2 lifecycle/reconciliation은 여전히 별도 미구현 조각이다.
+H1은 고정된 재생 사례를 다룬다. 실제 hosted MAIN의 결속과 수명 관리에는 별도 실행 증거가
+있다. 전체 source 수명·재부팅 뒤 재결속과 H2/H3 수락 검증은 남아 있다.

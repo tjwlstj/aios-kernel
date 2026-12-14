@@ -1,0 +1,254 @@
+{
+  "schema": 1,
+  "measured": "2026-12-14",
+  "unit": "Aggregate research measurements on WSL 2, not production acceptance",
+  "worker": {
+    "sessions": 128,
+    "work_per_session": 96,
+    "groups": [
+      {
+        "edges": 800,
+        "received": 1245,
+        "cost_us": {
+          "adaptive": 6.27521337890625,
+          "fixed4": 3.946473470052083,
+          "hold": 0.34256689453125,
+          "light": 0.4714677734375,
+          "burst": 1.63265625,
+          "table": 0.5233365885416668
+        },
+        "mae_pp": {
+          "adaptive": 3.770234612771739,
+          "fixed4": 3.785039504076087,
+          "hold": 4.3985012567934785,
+          "light": 4.1146719089673915,
+          "burst": 4.065818987771739,
+          "table": 3.758923471467391
+        },
+        "sparse_edges": {
+          "2": [
+            255,
+            262
+          ],
+          "4": [
+            132,
+            136,
+            127,
+            133
+          ]
+        }
+      },
+      {
+        "edges": 845,
+        "received": 1257,
+        "cost_us": {
+          "adaptive": 5.518853190104167,
+          "fixed4": 3.8754632161458336,
+          "hold": 0.31380192057291667,
+          "light": 0.44207975260416665,
+          "burst": 1.7238020833333334,
+          "table": 0.46014111328124996
+        },
+        "mae_pp": {
+          "adaptive": 3.980355842391304,
+          "fixed4": 3.9900528192934783,
+          "hold": 4.6257828125,
+          "light": 4.411623913043479,
+          "burst": 4.345548301630434,
+          "table": 4.04038332201087
+        },
+        "sparse_edges": {
+          "2": [
+            307,
+            332
+          ],
+          "4": [
+            155,
+            172,
+            144,
+            154
+          ]
+        }
+      }
+    ],
+    "mae_difference_bootstrap_pp": [
+      0.024358169157608675,
+      -0.145844633152174,
+      0.1955124830163044
+    ]
+  },
+  "lean": {
+    "compiler": "4.35.0",
+    "imports": 793,
+    "module": "Main",
+    "runs": [
+      {
+        "elapsed_sec": 67.805960556,
+        "cpu_sec": 18.548296,
+        "rss_gib": 7.394462585449219,
+        "major_faults": 26731
+      },
+      {
+        "elapsed_sec": 55.221385559,
+        "cpu_sec": 16.370192,
+        "rss_gib": 7.394054412841797,
+        "major_faults": 26731
+      },
+      {
+        "elapsed_sec": 4.220090048,
+        "cpu_sec": 4.206771,
+        "rss_gib": 7.436073303222656,
+        "major_faults": 0
+      }
+    ]
+  },
+  "game": {
+    "games": 576,
+    "decisions": 55296,
+    "interventions": {
+      "normal": {
+        "hit": 768,
+        "step6_changed": 0,
+        "mae": 0.28286852278274893
+      },
+      "drop0": {
+        "hit": 249,
+        "step6_changed": 405,
+        "mae": 2.1122260626057594
+      },
+      "drop1": {
+        "hit": 467,
+        "step6_changed": 413,
+        "mae": 1.3824119152628749
+      },
+      "drop2": {
+        "hit": 768,
+        "step6_changed": 324,
+        "mae": 0.5231286605964783
+      },
+      "drop3": {
+        "hit": 768,
+        "step6_changed": 224,
+        "mae": 0.3410440626799948
+      },
+      "clear": {
+        "hit": 140,
+        "step6_changed": 563,
+        "mae": 2.546897744671261
+      },
+      "invert": {
+        "hit": 0,
+        "step6_changed": 416,
+        "mae": 4.865413916182242
+      },
+      "late_only": {
+        "hit": 562,
+        "step6_changed": 366,
+        "mae": 1.116935715168653
+      },
+      "brief": {
+        "hit": 318,
+        "step6_changed": 297,
+        "mae": 2.120430101132247
+      }
+    },
+    "comparison": {
+      "local4": {
+        "hit": 44,
+        "wins": 0,
+        "target_error": 2.511051178923276,
+        "cpu_us": 3.0561731770833336
+      },
+      "local12": {
+        "hit": 44,
+        "wins": 0,
+        "target_error": 2.503358817517625,
+        "cpu_us": 5.7171770833333335
+      },
+      "bound4": {
+        "hit": 768,
+        "wins": 64,
+        "target_error": 0.28286852278274893,
+        "cpu_us": 2.9146764322916665
+      },
+      "bound12": {
+        "hit": 768,
+        "wins": 64,
+        "target_error": 0.10857972654617952,
+        "cpu_us": 5.761511067708334
+      },
+      "other4": {
+        "hit": 401,
+        "wins": 14,
+        "target_error": 2.4619430368109847,
+        "cpu_us": 2.802578125
+      },
+      "reset4": {
+        "hit": 268,
+        "wins": 1,
+        "target_error": 3.6466549198146243,
+        "cpu_us": 2.8469648437499995
+      },
+      "fresh4": {
+        "hit": 62,
+        "wins": 0,
+        "target_error": 2.5134286551495553,
+        "cpu_us": 2.902159505208333
+      },
+      "guard4": {
+        "hit": 283,
+        "wins": 0,
+        "target_error": 1.768471121435767,
+        "cpu_us": 3.127465494791667
+      },
+      "rule": {
+        "hit": 768,
+        "wins": 64,
+        "target_error": 0.0,
+        "cpu_us": 0.831111328125
+      }
+    },
+    "switch": {
+      "normal": {
+        "same": 6144,
+        "restarts": 0,
+        "replayed": 0,
+        "hits": 768,
+        "cpu_us": {
+          "network": 2.8182009277343747,
+          "switch": 0.502862060546875
+        }
+      },
+      "missing": {
+        "same": 6144,
+        "restarts": 768,
+        "replayed": 1536,
+        "hits": 768,
+        "cpu_us": {
+          "network": 2.789313802083333,
+          "switch": 2.9977145182291665
+        }
+      },
+      "contradiction": {
+        "same": 6144,
+        "restarts": 768,
+        "replayed": 2304,
+        "hits": 355,
+        "cpu_us": {
+          "network": 2.6626787923177084,
+          "switch": 3.021616861979167
+        }
+      },
+      "expired": {
+        "same": 6144,
+        "restarts": 768,
+        "replayed": 3072,
+        "hits": 476,
+        "cpu_us": {
+          "network": 2.5597838541666667,
+          "switch": 2.999897135416667
+        }
+      }
+    }
+  }
+}

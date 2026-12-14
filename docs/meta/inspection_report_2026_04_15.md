@@ -1,5 +1,8 @@
 # AIOS Kernel 프로젝트 종합 점검 및 코드 분석 결과 보고서
 
+> `OLD` · 이 보고서의 경로, 문제 목록, 권고 순서는 작성 당시 기준이다. 원문은 보존했다.
+> 현재 [제품 방향](aios_product_direction_ko.md), [도메인 맵](../../PROJECT.md)과 [전역 작업 순서](minimal_io_and_maturity_workflow_ko.md#agent-consumer-next)를 먼저 확인한다.
+
 **작성일:** 2026년 4월 15일  
 **대상 프로젝트:** [tjwlstj/aios-kernel](https://github.com/tjwlstj/aios-kernel)  
 **작성자:** Manus AI

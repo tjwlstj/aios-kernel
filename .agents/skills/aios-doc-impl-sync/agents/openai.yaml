@@ -1,4 +1,4 @@
 interface:
-  display_name: "AIOS Doc-Impl Sync"
-  short_description: "Keep AIOS docs and code-change mirror files aligned with implementation maturity"
-  default_prompt: "Use $aios-doc-impl-sync to align these AIOS documents with current implementation evidence."
+  display_name: "AIOS 문서와 구현 동기화"
+  short_description: "기술표준과 문서의 상태 표기를 실제 코드 및 증거와 대조"
+  default_prompt: "$aios-doc-impl-sync 스킬로 구현과 검증 결과를 기준으로 오래된 문구와 관련 문서를 함께 점검해 줘."

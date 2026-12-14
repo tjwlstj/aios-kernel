@@ -2,7 +2,7 @@
 
 > 문서 역할: 에이전트가 소비하는 관측·행동·결과·상호작용 계약 가이드
 > 문서 수명주기: 활성
-> 내용 검토일: 2026-09-13 — v0.10 Task의 소유자·취소·결과 불명 경계 대조; 실제 모델 실행 판정 아님
+> 2026-12-12에 네이티브 턴·방의 승인 기록·행동 선택기·MAIN UUID Task의 수명과 증거를 대조했다.
 > 상위 정본: [제품 목적](../meta/aios_product_direction_ko.md), [Kernel Room 관리 모델](../kernel-room/kernel_room_management_model_ko.md)
 > 현재 구현 기준: 이 체크포인트의 개발 소스 v0.10과 각 운영 가이드의 source별 실행 증거. v0.8/v0.9의 보존 실행은 별도이며 문서 검토는 runtime 재실행 판정이 아니다.
 > 후속 개발: 제한된 환경 문맥·v0.10 Task는 `PARTIAL`이며 보존된 실제 소비/fixture·한정 실제 모델 Task PASS는 [환경 문맥 가이드](../os/aios_space_context_guide_ko.md)에서 구분한다.
@@ -12,6 +12,12 @@
 AIOS에서 에이전트는 자신의 실행 환경, 작업 대상, 가능한 행동, 진행 상태와 결과를
 확인하고 사용자와 함께 활동할 수 있어야 한다. 로컬 자원 효율, 상태를 알아내는 부담,
 사용자 개입과 복구 가능성을 함께 평가한다.
+
+[통합 OS의 첫 목표](../meta/aios_product_direction_ko.md#integrated-os)는 AI가 시스템을 운영하는 것이다.
+Room을 통한 공간 인지는 현재 작업의 위치와 공유 대상, 변경의 영향 범위를 근거로 다음 행동을 고르는 능력으로 평가한다.
+어느 대상에 영향이 있는지 모르면 필요한 관측을 요청한다. 확인한 의존 관계만으로 다른 작업의 원문 열람이나 제어 권한을 부여하지 않는다.
+
+[구성요소별 신경망의 목표](../meta/aios_product_direction_ko.md#neural-coordination)에 맞춰 하위 신호와 메인 AI가 내린 최종 판단을 구분한다. 제안된 시험에서는 원본 관측, 학습된 추정, 신호 누락을 구별하고 판단 시점의 대상과 세대를 대조한다. 신호가 없을 때는 정상과 통신 실패를 구별할 근거가 필요하다. 실제 실행 결과는 독립적으로 확인한다.
 
 이 문서는 그 목적을 관측·행동·결과의 소비 규칙으로 연결한다. 전역 작업 큐는
 [성숙도 작업흐름](../meta/minimal_io_and_maturity_workflow_ko.md), Linux 실행 책임은
@@ -26,6 +32,7 @@ AIOS에서 에이전트는 자신의 실행 환경, 작업 대상, 가능한 행
 |---|---|---|
 | 환경 발견 | 연결된 관리/실행 대상, 도구와 지원 범위, 미관측 대상을 구분 | 무엇을 사용할 수 있고 무엇을 아직 확인하지 못했는지 설명 |
 | 상태 이해 | 관측 출처·시점·세대·유효성을 보존 | 오래된 결과를 현재 상태로 표시하지 않음 |
+| 변경의 영향 판단 | 현재 작업에 연결된 대상·공유 관계와 세대를 대조한다. 관측 범위 밖은 미확인으로 둔다. | 계속할 일, 보류할 일, 추가로 확인할 사실을 구분해 설명한다. |
 | 작업 실행 | 확인된 대상과 지원 동작, 입력 조건, 요청 추적 관계를 사용 | 요청 접수·실행 중·성공·실패·결과 불명을 구분 |
 | 작업 중 대화 | 질문·대상 수정·취소를 기존 작업에 명시적으로 연결 | 진행 상황을 확인하고 개입할 수 있음 |
 | 결과 확인 | 모델 설명과 실제 도구/서비스 결과를 구분 | 결과물과 확인 가능한 근거를 함께 보여 줌 |
@@ -48,7 +55,7 @@ AIOS에서 에이전트는 자신의 실행 환경, 작업 대상, 가능한 행
 | 단계 | 상태 | 현재 표면 |
 |---|---|---|
 | 발견 | `CURRENT` | `state list` |
-| 커널 관측 | `CURRENT` | `state health/room/binding/mem/sched/nodes/pipeline/resource/pressure/slm/autonomy/user/sec/time/version` |
+| 커널 관측 | `CURRENT` | [네이티브 셸](../../kernel/core/shell.c)의 `state health/room/binding/chesi/mem/sched/nodes/pipeline/resource/pressure/slm/autonomy/user/sec/time/version` |
 | Kernel Room K1 계층 | `CURRENT` | schema 1/1024B management-only snapshot + exact boot/summary + `state room` |
 | Kernel Room native K2-a 결속 | `CURRENT` | schema 1/256B management-only snapshot + producer-owned SLM source + exact boot/summary + `state binding` |
 | H1 OS-neutral binding replay | `CURRENT` | H1-a/b/c contract·12 fixtures·artifact/parity가 동일 run·exact SHA의 원격 Linux/Windows/parity 및 세 artifact 검증을 통과; live producer는 없음 |
@@ -57,7 +64,7 @@ AIOS에서 에이전트는 자신의 실행 환경, 작업 대상, 가능한 행
 | 제한된 행동 제안 | `PARTIAL` | `SYS_AUTONOMY_ACTION_PROPOSE`; scheduler만 apply 지원, delta ±32 |
 | commit/rollback | `PARTIAL` | `SYS_AUTONOMY_ACTION_COMMIT`, `SYS_AUTONOMY_ROLLBACK`; native 상주 userspace agent는 아직 없음 |
 | principal authorize | `PLANNED` | K1~K4 관리 identity/binding/attribution 증거 뒤 K5 |
-| 재부팅 후 연속성 | `PLANNED` | C1 정책·관리 저널, C2 AI Flow |
+| 네이티브 관리 계층과 실행 흐름의 재부팅 후 연속성 | `PLANNED` | C1 정책·관리 저널, C2 AI Flow |
 
 native proof 경로의 반복 가능한 에이전트 인터페이스는 QEMU COM1에 연결된 host-driven shell이다.
 ring3는 두 정적 bootstrap process를 PID 1→PID 2 순서로 각각 동기 실행하는 단계이며,
@@ -83,6 +90,21 @@ v0.7은 고정 system 문장과 이번 prompt만 전송했다. v0.8 개발 경�
 
 hosted의 실제 MAIN producer가 존재해도 H1 fixture가 live capture로 바뀌지는 않는다.
 반대로 native 상주 runtime의 부재가 hosted 모델 실행의 부재를 뜻하지 않는다.
+
+### 3.3 체시의 방과 MAIN 작업을 구분하는 기준
+
+같은 사용자에게 보이는 “작업”도 저장 주체에 따라 중단 뒤 이어갈 수 있는 범위가 다르다.
+
+| 경로 | 확인해야 할 상태 | 중단·변경 뒤 처리 |
+|---|---|---|
+| [네이티브 질문](../../kernel/core/chesi_room.c) | 현재 부팅의 결속과 대기 중인 턴 번호 | 같은 번호의 답변 또는 취소를 받는다. 새 부팅에서는 이전 턴을 이어받지 않는다. |
+| [소유자 승인 기록](../kernel-room/chesi_os_ko.md) | Room·페르소나 UUID, revision, 요청 UUID, 출처 | 호스트 또는 해당 게스트 디스크에서 승인된 원문을 읽는다. 미승인 제안을 실행하거나 승인 문구를 MAIN 명령으로 변환하지 않는다. |
+| [호스트 활동·휴식 순환](../kernel-room/chesi_os_ko.md#활동과-휴식을-반복하며-작업-선택을-학습하기) | 지속되는 실행 번호와 방 버전, 가능한 행동, 요약 시점, 적용한 어댑터 | 합성 방에서 프로세스 교체 후 휴식을 이어간 사례가 있다. 후보 학습은 호스트의 세 종류 행동 선택에 한정한다. |
+| MAIN UUID Task | 요청 UUID, 같은 CLI의 소유권, backend 종료와 결과의 증거 | [조회·취소 계약](#61-uuid-task의-조회취소-계약-개발-partial)을 적용한다. 실행기 소실 뒤 완료 여부가 불명확하면 자동 재전송하지 않는다. |
+
+호스트가 정리하는 행동 이력과 [학교 수업 자료](../kernel-room/chesi_school_ko.md),
+네이티브 [SLM 하드웨어 학습 프로필](slm_learning_optimization_ko.md)은 각각 따로 관리한다.
+어댑터 채택은 커널의 `SYS_AUTONOMY_ACTION_COMMIT`을 호출하거나 K5 권한을 부여하지 않는다.
 
 ## 4. `state autonomy` schema 1
 

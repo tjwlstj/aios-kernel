@@ -2,17 +2,16 @@
 
 AIOS에서 실행할 LLM/SLM 모델의 **아티팩트와 매니페스트**를 관리하는 도메인이다.
 
-> 상태: **스캐폴드**. 매니페스트 스키마와 디렉토리 규약만 정의되어 있고, 실제 로더는
-> 유저스페이스 런타임(`os/runtime/`) 로드맵에 속한다.
+> `SCAFFOLD` · 2026-12-12에 [예제](manifests/example-slm.manifest.json)와 [커널 구현](../kernel/runtime/ai_syscall.c)을 대조했다.
+> 현재 `sys_model_load`는 경로를 복사하고 모델 ID와 고정 크기 메모리 할당을 관리한다. 매니페스트를 해석해 실제 가중치를 읽는 로더는 `PLANNED`다.
+> 실제 모델 호출은 [Linux MAIN](../docs/os/aios_agent_binding_guide_ko.md), 체시의 행동 선택과 LoRA 실험은 [개인 방 가이드](../docs/kernel-room/chesi_os_ko.md)를 따른다.
+> [MAIN 가중치 연구](../docs/meta/main_weight_lab_ko.md)는 2026-12-14에 Qwen3-0.6B의 코딩·실행 판독용 LoRA를 호스트에서 평가하고 검토된 코드를 게스트에서 실행한 기록이다. Linux MAIN의 고정 모델은 유지했다.
 
 ## 경계 (다른 도메인과의 관계)
 
-- **커널(`kernel/`)은 모델 파일 포맷을 모른다.** 커널은 텐서 메모리(`kernel/mm/tensor_mm.c`)와
-  `SYS_MODEL_LOAD` / `SYS_MODEL_UNLOAD` ABI(`0x100-0x1FF`)만 노출한다.
-- **유저스페이스 런타임(`os/`)** 이 이 도메인의 매니페스트를 읽어 가중치를 메모리에 올리고,
-  텐서 풀에 등록한 뒤 커널 모델 레지스트리에 핸들을 만든다.
-- **온라인 배포는 `store/`** 가 담당한다. 대용량 가중치는 이 repo에 커밋하지 않고
-  `store/` 카탈로그를 통해 받아 `models/weights/`(gitignore)에 둔다.
+- [커널 ABI](../kernel/include/runtime/ai_syscall.h)의 `SYS_MODEL_LOAD`와 `SYS_MODEL_UNLOAD`는 모델 레지스트리 조작에 쓰인다. 호출 성공만으로 텐서 계산이나 파일 로딩의 정확성을 판단하지 않는다.
+- [네이티브 유저스페이스](../os/README.md)에서 매니페스트를 읽고 텐서 풀과 연결하는 방식은 설계 단계다.
+- [온라인 배포](../store/README.md)는 카탈로그 예제를 제공한다. 실제 가중치는 `models/weights/`와 같은 비추적 경로에 별도 보관한다.
 
 ## 디렉토리 규약
 

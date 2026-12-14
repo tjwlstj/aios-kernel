@@ -1,7 +1,10 @@
 # kernel/ — 베어메탈 커널 도메인
 
 AIOS의 x86_64 베어메탈 커널. 클럭·메모리 보호·인터럽트·디바이스 중재·AI 시스콜 표면을 담당한다.
-외부(유저스페이스/모델/스토어)와의 유일한 접점은 **AI 시스콜 ABI**다. (도메인 경계는 [../PROJECT.md](../PROJECT.md) 참고)
+기본 제품 실행은 [Linux 기반 경로](../hosted/README.md)가 맡는다. 여기서는 x86_64에서 독자 부팅과 관리 규칙을 검증한다.
+native 사용자 프로그램과의 호출 계약은 **AI 시스콜 ABI**다. [체시의 방](../docs/kernel-room/chesi_os_ko.md)은
+[부팅 사본과 질의 처리](core/chesi_room.c)를 사용한다. 승인 기록의 갱신과 모델 추론은 별도 호스트 경로에서 담당한다.
+[도메인 맵](../PROJECT.md) · [기술 표준](../docs/meta/technical_standards_ko.md)
 
 ## 빌드
 

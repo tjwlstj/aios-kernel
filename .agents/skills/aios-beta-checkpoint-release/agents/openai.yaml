@@ -1,4 +1,4 @@
 interface:
-  display_name: "AIOS Beta Checkpoint"
-  short_description: "Publish verified AIOS checkpoints from beta to main"
-  default_prompt: "Use $aios-beta-checkpoint-release to publish this AIOS checkpoint through beta safely."
+  display_name: "AIOS 체크포인트와 게시"
+  short_description: "요청한 범위에서 beta 검증과 main 반영 조건 점검"
+  default_prompt: "$aios-beta-checkpoint-release 스킬로 변경 범위와 게시 권한, 검증 상태를 확인하고 체크포인트 준비 상황을 알려 줘."

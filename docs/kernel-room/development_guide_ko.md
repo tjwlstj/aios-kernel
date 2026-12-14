@@ -2,7 +2,7 @@
 
 작성일: 2026-04-18
 재정비: 2026-08-10
-최종 갱신: 2026-09-13 (v0.10 문맥·Task와 native/hosted 증거 경계 대조)
+2026-12-12에 CLI·MAIN의 현재 schema와 체시의 방·가상 부팅 검증 범위를 대조했다.
 
 > 이 가이드는 [AIOS Kernel Room 관리 모델](kernel_room_management_model_ko.md)을
 > 따른다. 정체성, 용어, 성숙도 또는 구현 순서가 충돌하면 정본을 우선한다.
@@ -14,6 +14,15 @@ CLI와 별도 프로세스의 생존·시작·중지·재시작을 제공하는 
 bounded Cell 1 관리 전이는 이전 v0.5 `cell-01`의 로컬 Linux·실제 모델 검증을 통과했다.
 
 ## 목적
+
+상호작용을 수정할 때는 `state chesi`와 네이티브 턴 번호, 승인 저장소 revision, 보관 사본 revision의 수명을 각각 확인한다. [체시 OS 구현·검증](chesi_os_ko.md)
+
+| 변경 지점 | 비교할 원본과 실패 조건 |
+|---|---|
+| K1/K2-a를 읽는 [체시 턴](../../kernel/core/chesi_room.c) | 같은 부팅에서 `state room`·`state binding`·`state chesi`를 대조한다. 대기 중인 턴과 번호가 다른 답변·취소는 거부돼야 한다. |
+| [승인 저장소](../../hosted/linux/aios_room/store.py) | 별도 합성 방에서 승인 전후 버전, 오래된 요청, 재전송, 철회를 비교한다. [게스트 디스크 시험](../tools/testkit_guide_ko.md#게스트-방-디스크의-두-번-부팅)은 새 부팅의 UUID·승인 필드와 미승인 제안의 소실까지 확인한다. |
+| [hosted MAIN 결속](../../hosted/linux/aios_management/binding.py) | source·binding·부모 Cell 세대와 명시적 재결속을 검사한다. 관리 비활성화 뒤 옛 결속으로 실행하면 실패다. |
+| [행동 선택기](chesi_os_ko.md#행동-한-번-또는-세-번-뒤에-기억-정리하기) | 같은 조건에서 행동 순서, 정리 전후 사건 수, 채택용 검증과 별도 예약 시험을 나눠 기록한다. 개인 방과 학교 원본은 합성 시험에 쓰지 않는다. |
 
 Kernel Room 작업이 커널 작동 증명이나 enforcement 자체를 목표로 삼지 않고,
 `Room -> Cell -> Node -> NodeBit` 관리 계층을 작은 검증 조각으로 완성하도록 한다.
@@ -113,7 +122,11 @@ Cell lifecycle·자원 귀속·principal 완료를 대신하지 않는다.
 
 현재 backend 자체 교체·종료의 관리와 MAIN 실행 결속은
 [backend 수명 가이드](../os/aios_backend_lifecycle_guide_ko.md)의 `PARTIAL` 구현이다.
-`backend status/start/stop/restart`와 receipt schema 2의 `backend_execution`을 제공하며
+[Console 0.10.0의 세션 schema 10](../../hosted/linux/aios_console/shell.py)은
+`backend status/start/stop/restart/recover`를 제공한다.
+[MAIN protocol](../../hosted/linux/aios_agent/protocol.py)은 schema 6,
+[추론 receipt](../../hosted/linux/aios_agent/inference.py)는 schema 3이다.
+이전 receipt schema 2의 `backend_execution`을 검사한
 `backend-02`에서 로컬 Linux·실제 모델·교체 후 요청 거부·명시적 복구·자원 관측·
 인터넷·정상 종료와 당시 소스 독립 재검증을 통과했다. `backend-02`는 보존된 소스의
 증거이며 이후 변경된 현재 소스의 실행 검증을 대신하지 않는다.
@@ -376,10 +389,10 @@ process/storage 확장은 H2 observe-only userspace service의 선행조건이 �
 4. H1 OS-neutral lifecycle trace/replay — `CURRENT` (2026-09-03)
 5. H2 Linux userspace adapter — bootstrap·MAIN 결속·자원 관측 `PARTIAL`, 전체 acceptance 후속
 6. Cell lifecycle/reconcile와 source coverage 확대 — hosted Cell 1 관리 전이 `PARTIAL`, v0.5 cell-01의 로컬 Linux·실제 모델 검증 통과
-7. runtime/SLM NodeBit의 typed management view와 generation 연결
-8. per-Cell/per-Node pressure·resource attribution observation
-9. principal과 state-transition request 계약
-10. Axis Gate authorize/enforcement + deny/rollback proof
+7. K3 `PLANNED` · runtime/SLM NodeBit의 typed management view와 generation 연결
+8. K4 `PLANNED` · per-Cell/per-Node pressure·resource attribution 관측, `observation_only=1` 유지
+9. K5 `PLANNED` · principal·ownership과 상태 전이 요청 계약
+10. K5 `PLANNED` · Axis Gate authorize/enforcement와 거부·rollback 검증
 11. 선택적 Orbit 연구
 
 2단계의 완료 조건은 최소 Cell/Node/NodeBit 전체 hierarchy proof다. 3단계의 bounded

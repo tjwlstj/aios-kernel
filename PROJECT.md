@@ -1,6 +1,8 @@
 # AIOS 프로젝트 가이드 (도메인 맵 정본)
 
-이 문서는 저장소를 **하나의 큰 트리가 아니라 7개의 독립 도메인**으로 보고 관리하기 위한
+체시 OS의 독자 커널은 부팅 내 질의와 실행 코드의 반복 점검을 수행한다. `hosted/linux/aios_room/`은 소유자 기록, 작업 큐, Ollama 답변의 복원 전략 학습을 맡는다. 활동·휴식 순환에서는 별도의 Qwen3-0.6B가 세 작업 중 하나를 고른다. 호스트는 작업 결과를 요약하고 새 LoRA 가중치 후보를 검증한다. 이 운영 경로의 성숙도는 `PARTIAL`이다. [체시 OS 가이드](docs/kernel-room/chesi_os_ko.md)
+
+이 문서는 저장소를 **7개 도메인**으로 나누어 관리하는
 도메인 맵 정본이다. "이 코드는 어디에 두나?", "무엇이 무엇에 의존해도 되나?"를 여기서 정한다.
 작업 요청 분류, 정본 선택, 검증과 문서 관리 절차는
 [통합 작업 진입 가이드](docs/meta/integrated_work_guide_ko.md)를 따른다.
@@ -10,9 +12,10 @@
 현재 빌드·구현 불변식은 [CLAUDE.md](CLAUDE.md)를 본다. 이 문서는 전역 작업 우선순위나
 세부 구현 성숙도를 단독으로 결정하지 않는다.
 
-제품 목적은 **AI가 자신의 작업 공간과 상태를 이해하고 로컬에서 효율적으로 활동하며
-사용자와 지속적으로 상호작용하는 운영 환경**이다.
+목표는 **AI가 시스템 규모에서 자기 위치와 의존 관계를 파악하고 운영하는 통합 OS**다.
+AI의 시스템 운영, 지속적 활동, 사람과의 공동 사용, 여러 컴퓨터에 걸친 연속성 순으로 설계에 우선순위를 둔다.
 [제품 목적 정본](docs/meta/aios_product_direction_ko.md)이 경험과 성공 기준을 소유한다.
+[구성요소별 신경망과 메인 AI](docs/meta/aios_product_direction_ko.md#neural-coordination)는 목표로 하는 연산 구조다. 장치 지원·유지보수는 우선 Linux에 맡긴다. 관리 계층과 신경망의 배치 단위는 독립적으로 설계한다. [공통축의 다섯 기능](docs/meta/room_axis_trial_ko.md)은 합성 입력으로 비교했다.
 
 **Room → Cell → Node → NodeBit**는 이 목적을 위한 관리 구조이며 디렉터리 트리와
 구별한다. ID·부모 관계·세대·source 결속은 [관리 모델](docs/kernel-room/kernel_room_management_model_ko.md)을
@@ -20,13 +23,17 @@
 관리 topology와 bounded hosted MAIN·Cell 수명은 `PARTIAL`이다. 버전·실행 ID·검증
 수는 해당 계약/운영 가이드에서 관리한다.
 
-문서 내용 검토: 2026-09-13, 이 체크포인트의 개발 소스 v0.10과 보존된 버전별 계약·실행 증거 대조.
+[기술 표준](docs/meta/technical_standards_ko.md)은 도메인 사이의 식별, 관측, 변경, 복구와 증거 작성 규칙을 정리한다.
+2026-12-12에 작업본의 실행 경로와 [설치 이미지 계약](docs/os/aios_operating_image_guide_ko.md#image-source-contract)을 대조했다.
+기본 CD와 방 디스크는 Linux 게스트, 방 학습과 워커 배정은 호스트의 별도 작업이다.
+`hosted/linux/aios_vm_coordinator.py`는 워커·부팅·작업·배정 ID를 관리한다. 관리 계층과 자동 결속하지 않는다.
 보존된 v0.8 실제 소비의 수정 검증기 재생은 PASS이며, v0.10의 실제 모델 TaskSmoke는 한정 흐름에서 PASS다. source 39개 운영 이미지 acceptance는 미완료다.
 재검토 조건과 세부 근거는 [문서 신선도 원장](docs/meta/document_freshness_registry_ko.md)을 따른다.
 
 이 체크포인트의 개발 소스 v0.10은 환경 문맥 전달과 UUID 질문의 접수·조회·결과·취소를 제공하는 `PARTIAL`이다.
 CLI 0.10.0/session 10/source 35개, MAIN protocol/run 6/source 28개, receipt 3과
-전체 hosted Python source 39개의 계약은 [환경 문맥 가이드](docs/os/aios_space_context_guide_ko.md)가 소유한다.
+v0.10 설치 후보 39개(CLI 35개와 부팅 모듈 4개)의 경계는 [환경 문맥 가이드](docs/os/aios_space_context_guide_ko.md)가 소유한다.
+현재 `hosted/linux/`의 전체 Python 파일 수는 방과 워커를 포함해 56개다. 이미지 계약은 버전별 경로 집합으로 확인한다.
 제품 runtime은 `hosted/`, 한 CLI의 Task smoke 진행과 독립 시나리오 검증은 `tools/` 책임이다.
 보존된 v0.9 개발·source 사본·기존 beta·운영 이미지의 실행 기록과 이 체크포인트의 검증 범위를 구분한다.
 이전 대화·범용 작업 수정·CLI 소실/재부팅 뒤 자동 재개는 아직 없다. 기존 source 35개 이미지와
@@ -42,7 +49,7 @@ SYSTEM 두 profile의 normal·relational 비교, query invocation 최대 24회�
 제공한다. 실제 2 episode·24 HTTP 200·독립 감사 PASS지만 두 조건 모두 목표 0이며
 후보 개선은 관측되지 않았다. 2026-09-24에 대조한 후속 고정 상태 readout은 관측 블록
 위치만 바꾼 두 조건의 새 6응답·실행 무결성·독립 감사 PASS지만 행동·귀속 개선은 미관측이다.
-이는 실제 효과를 실행하지 않는 `STATIC_ONLY`이며 현재 Windows 검사는 238개 중
+이는 실제 효과를 실행하지 않는 `STATIC_ONLY`이며 당시 Windows 검사는 238개 중
 234 PASS·권한 조건 4 skip이다. 이 readout의 beta `5bd35e81` CI 7/7과 기존 GPT
 연구 대화의 제한된 검토를 마쳤다. 연구 증거 E0를 첫 UUID Task가 보고하고 driver가
 고정 파일을 저장·재읽어 E1을 두 번째 Task에 전달하는 독립 경로는 `tools/hosted/`에
@@ -62,11 +69,11 @@ UUID Task 접수 후 답변 미완료로 FAIL이다. 두 번째 Task·파일 효
 | 도메인 | 책임 | 대표 산출물 | 빌드/실행 |
 |---|---|---|---|
 | **`kernel/`** | 베어메탈 x86_64 커널. Kernel Room 관리축, 클럭·메모리 보호·인터럽트·드라이버·AI 시스콜 표면 | `kernel/build/aios-kernel.bin` | `make` (→ `kernel/Makefile`) |
-| **`os/`** | ring3 유저스페이스 런타임 + 전용 프로그램(`os/apps/`) | 파이썬 도구, (예정) ELF 앱 | `python os/tools/*.py` |
-| **`hosted/`** | 의도된 기본 delivery 경로인 Linux-hosted userspace service와 backend-neutral contract | H1 contract/replay `CURRENT`; H2-a startup/inventory/CLI/인터넷·service lifecycle·MAIN binding·자원 관측·Cell 1 관리 전이·backend 수명/실행 결속 `PARTIAL` | `hosted/linux/aios-boot.py`, `aios-console.py`, `aios-agent.py`, `aios-backend.py`; `tools/hosted/Start-AiosConsole.ps1`; 전체 H2/H3는 후속 |
-| **`models/`** | AI/SLM 모델 매니페스트(가중치는 비추적) | `models/manifests/*.json` | — (데이터) |
-| **`store/`** | 부팅 후 온라인 드라이버/프로그램/모델 다운로드 카탈로그 | `store/catalog/*.json` | (예정) 런타임 클라이언트 |
-| **`tools/`** | host 준비·실행·이미지 선택, 테스트·빌드와 외부 source 정책 검증 | `tools/testkit/`, `tools/platform/` | testkit + platform guard |
+| **[`os/`](os/README.md)** | native ring3 상위 계층 설계·예시와 호스트 분석 | Python 도구, 앱 골격 | `os/tools/` 문서에 따라 개별 실행 |
+| **[`hosted/`](hosted/README.md)** | Linux 기본 제품 경로와 결속 계약, 방·가상 워커 구현 | `contracts/`, `linux/` | 프로필별 [실행 안내](tools/testkit/README.md) |
+| **[`models/`](models/README.md)** | 모델 매니페스트 예제와 규약 | `models/manifests/*.json` | `SCAFFOLD`, 가중치는 비추적 |
+| **[`store/`](store/README.md)** | 온라인 배포 카탈로그 예제와 규약 | `store/catalog/*.json` | `SCAFFOLD`, 다운로드 클라이언트는 계획 |
+| **[`tools/`](tools/README.md)** | 호스트 준비·실행, 검증, 실험과 문서 점검 | `testkit/`, `hosted/`, `research/`, `platform/`, `check_docs.py` | 분야별 가이드 참조 |
 | **`docs/`** | 설계 문서 (도메인별 하위 폴더) | `docs/<domain>/*.md` | — (문서) |
 
 ---
@@ -85,8 +92,8 @@ hosted/linux/ ──consume──> hosted/contracts/
 kernel/ · os/ ──X───────> hosted/
 ```
 
-- **`kernel/`** 은 다른 어떤 도메인도 import 하지 않는다. 외부와의 접점은 **AI 시스콜 ABI**뿐이다.
-- **`os/`** 는 `kernel/`의 시스콜 ABI를 소비하고, `models/`·`store/`의 매니페스트를 읽는다.
+- **`kernel/`** 은 다른 도메인을 import하지 않는다. native 사용자 프로그램과의 호출 계약은 **AI 시스콜 ABI**다. 부팅 모듈과 직렬 콘솔은 별도 입출력 경로다.
+- **`os/`** 설계는 native 시스콜 ABI를 소비하고 `models/`·`store/`의 매니페스트를 읽도록 한다. 범용 로더와 설치 클라이언트는 계획 단계다.
 - **`hosted/`** 는 Linux-hosted product runtime과 backend-neutral contract를
   소유한다. `kernel/` private header 또는 `os/` ring3 구현을 import하지 않으며,
   `kernel/`과 `os/`도 `hosted/`에 의존하지 않는다.
@@ -182,19 +189,19 @@ aios-kernel/
 │   ├── interrupt/  mm/  sched/  hal/  runtime/  drivers/  lib/
 │   └── include/          # 커널 공개 헤더
 │
-├── os/                   # ② AIOS native ring3 유저스페이스
+├── os/                   # ② native ring3 설계와 호스트 도구
 │   ├── runtime/  main_ai/  compat/  examples/  tools/
 │   └── apps/             # 전용 프로그램 (스캐폴드)
 │
 ├── hosted/               # ③ Linux-hosted 기본 delivery 도메인
 │   ├── contracts/        # H1-a/b/c CURRENT; 별도 boot-inventory-v1 계약
-│   └── linux/            # H2-a/CLI/Internet/MAIN binding PARTIAL; full H2/H3 PLANNED
+│   └── linux/            # CLI, MAIN, backend, 개인 방, VM 워커 (각 경로 PARTIAL)
 ├── models/               # ④ 모델 매니페스트 (가중치 비추적)
 │   └── manifests/
 ├── store/                # ⑤ 온라인 배포 카탈로그
 │   └── catalog/
 ├── tools/                # ⑥ 테스트·빌드 + 외부 source 정책 검증
-│   ├── testkit/
+│   ├── testkit/  hosted/  research/  check_docs.py
 │   └── platform/         # manifest/guard only; hosted runtime 아님
 └── docs/                 # ⑦ 설계 문서 (kernel/ autonomy/ os/ models/ tools/ meta/ kernel-room/)
 ```

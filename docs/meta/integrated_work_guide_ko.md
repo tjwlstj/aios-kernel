@@ -10,7 +10,7 @@
 >
 > 문서 수명주기: 활성
 >
-> 마지막 내용 검토: 2026-09-09 — 진입 경로와 사실 소유자·신선도 절차 정비; runtime 재검증 아님
+> 2026-12-12에 기술 표준, 문답, 방·워커·주기 실험과 문서 검사 경로를 대조했다.
 
 ## 1. 통합 방식과 목적
 
@@ -78,6 +78,8 @@ AIOS runtime에 자동 환경 발견이나 영속 기억이 구현됐다는 선�
 | 사용자가 허용한 작업과 mutation 범위 | 현재 사용자 요청 → [AGENTS.md](../../AGENTS.md) | 조사 요청은 변경 권한이 아니다. |
 | 저장소 작업 방식, 스킬, Git 게시 | [AGENTS.md](../../AGENTS.md), [`.agents/README.md`](../../.agents/README.md) | `beta` 우선, `main`은 별도 명시 승인과 같은 검증 SHA만 허용한다. |
 | 실제 구현 여부와 정확한 범위 | 현재 코드 + public header + verifier + 정규 artifact | 문서 선언이나 probe 한 줄만으로 `CURRENT`가 되지 않는다. |
+| 구현 변경 시 공통 기준 | [기술 표준](technical_standards_ko.md) | 실행 주체·버전·반례·증거를 설명하는 공통 규칙이다. 세부 ABI와 검증 계약은 해당 분야에서 확인한다. |
+| 다음 방향을 논의하기 위한 비교 | [방향 문답](direction_review_ko.md) | 외부 선례와 선택지를 대조하고 합의한 순서만 전역 작업흐름에 반영한다. |
 | 현재 빌드·테스트 진입점과 저수준 불변식 | [CLAUDE.md](../../CLAUDE.md) | 긴 명령과 현재 구현 mirror를 소유한다. |
 | 파일 배치와 도메인 의존 방향 | [PROJECT.md](../../PROJECT.md) | 전역 우선순위나 작업 절차를 소유하지 않는다. |
 | 제품 목적, AI의 작업 환경·상호작용, 성공기준 | [제품 방향 정본](aios_product_direction_ko.md) | 제품이 해결할 문제를 소유한다. 현재 구현·개별 명령·전역 큐는 별도다. |
@@ -139,15 +141,18 @@ Kernel Room과 관련된 후보 작업은 다음 중 하나로 분류한다.
 
 | 작업 유형 | 먼저 읽을 정본·가이드 | 최소 로컬 스킬 | 대표 검증 경계 |
 |---|---|---|---|
-| 넓은 방향, 다음 작업 선정 | 제품 방향, 성숙도 작업흐름, `PROJECT.md`, `CLAUDE.md`, 관련 정본 | [`aios-repo-triage-planner`](../../.agents/skills/aios-repo-triage-planner/SKILL.md) | 제품 성공기준과 현재 증거의 간극을 한 조각으로 고르고 조사 전용이면 무변경 |
+| 프로젝트 재개, 방향 문답, 다음 작업 선정 | 제품 방향, [방향 문답](direction_review_ko.md), 성숙도 작업흐름, `PROJECT.md`, `CLAUDE.md` | [`aios-repo-triage-planner`](../../.agents/skills/aios-repo-triage-planner/SKILL.md) | 가능한 선택지와 승인한 순서를 구별한다. 조사 전용이면 변경하지 않는다. |
 | Kernel Room, Cell, Node, NodeBit, binding, attribution | 관리 모델 정본, 개발 가이드, 현재 roadmap | [`aios-kernel-room-architecture`](../../.agents/skills/aios-kernel-room-architecture/SKILL.md) | exact record, structured summary, shell mirror, negative rejection; 관리-only 조각은 apply 없음 |
 | Linux substrate, hosted, upstream, code reuse | Linux 정책, resource manifest, 필요 시 H1 workplan | [`aios-linux-substrate-curator`](../../.agents/skills/aios-linux-substrate-curator/SKILL.md) | resource guard + platform tests; `source_only`, `code_import=0` 경계 유지 |
+| 워커 등록과 배정, 설치 이미지, 모델 서비스 | [설치 계약](../os/aios_operating_image_guide_ko.md#image-source-contract), [워커](../../tools/testkit/README.md#두-워커에-독립-작업-배정하기) | [`aios-linux-substrate-curator`](../../.agents/skills/aios-linux-substrate-curator/SKILL.md) | 배정의 세대와 취소·재등록. 관리 ID에 연결할 때 관리 모델 절차를 추가한다. |
 | 커널, runtime, MM, scheduler, HAL, public header | `CLAUDE.md`, handoff, 관련 설계 | [`aios-kernel-change-guardian`](../../.agents/skills/aios-kernel-change-guardian/SKILL.md) | compile/static → host test → narrow QEMU → 영향 profile; 복원 불확실 시 fail-stop |
 | enum, syscall, 숫자 ID, reason, ABI | public header와 모든 producer/consumer/mirror | [`aios-enum-abi-integrity`](../../.agents/skills/aios-enum-abi-integrity/SKILL.md) | append-only·layout·table 경계, unknown/out-of-range 반례, 영향 lane |
 | driver, PCI, storage, USB, e1000, QEMU | 관련 driver 설계, `CLAUDE.md`, testkit guide | [`aios-driver-bringup-qemu`](../../.agents/skills/aios-driver-bringup-qemu/SKILL.md) | discovery/init/data path를 분리하고 한 observable rung만 증명 |
+| 기본 CD 부팅, 방 복원, 가상 PXE | [Testkit 실행 방법](../../tools/testkit/README.md) | [`aios-driver-bringup-qemu`](../../.agents/skills/aios-driver-bringup-qemu/SKILL.md) | RAM·영속 디스크·설치 이미지와 실제 호스트의 경계를 기록한다. |
 | AI 환경 발견·사용자 인터랙션, SLM, policy, action | 제품 방향, agent contract, 관련 autonomy 계획, Kernel Room 정본 | [`aios-slm-policy-designer`](../../.agents/skills/aios-slm-policy-designer/SKILL.md) | 현재 상태·가능한 행동·거절·결과·중단 경계; observe-only를 apply로 연결하지 않음 |
+| 체시의 기억 정리와 로컬 가중치 후보 | [체시 OS](../kernel-room/chesi_os_ko.md) | [`aios-slm-policy-designer`](../../.agents/skills/aios-slm-policy-designer/SKILL.md) | 승인된 값, 행동 순서, 후보 검증과 별도 평가를 분리한다. |
 | testkit, marker, state, CI, baseline, artifact | 검증 정본, Testkit 가이드 | [`aios-verification-tooling-guardian`](../../.agents/skills/aios-verification-tooling-guardian/SKILL.md) | host negative test 우선, fail-closed verdict, 종료와 artifact provenance 분리 |
-| README, 설계, roadmap, handoff, 문서화된 surface | 이 문서, 문서 인덱스, 관련 정본 | [`aios-doc-impl-sync`](../../.agents/skills/aios-doc-impl-sync/SKILL.md) | 링크, 역할·수명주기, 이전 문구 검색, mirror sweep, `git diff --check` |
+| README, 기술 표준, 설계, 로드맵, 인수인계, 문서화한 기능 | 이 문서, [기술 표준](technical_standards_ko.md), 문서 인덱스, 관련 정본 | [`aios-doc-impl-sync`](../../.agents/skills/aios-doc-impl-sync/SKILL.md) | 링크와 수명주기, 이전 문구, 요약과 원장의 일치, `git diff --check` |
 | 작업공간·경로·Git 상태 복구 | recovery skill 자체 | [`aios-workspace-recovery`](../../.agents/skills/aios-workspace-recovery/SKILL.md) | 실제 repo/branch/SHA/dirty/remote 상태를 확인하기 전 변경 금지 |
 | commit, push, release | 관련 변경의 정본과 검증 결과 | [`aios-beta-checkpoint-release`](../../.agents/skills/aios-beta-checkpoint-release/SKILL.md) | 의도적 stage, 검증 SHA의 `beta` 게시, terminal CI; `main`은 별도 승인 |
 
@@ -212,6 +217,10 @@ Kernel Room과 관련된 후보 작업은 다음 중 하나로 분류한다.
   않는다.
 
 ## 8. 문서 관리 규칙
+
+루트에서 `py -3 -B -X utf8 tools/check_docs.py`를 실행한다. Linux는 `python3 -B tools/check_docs.py`를 쓴다.
+[검사기](../../tools/check_docs.py)는 로컬 인라인 링크와 표제, 코드 블록 닫힘, 문서·스킬 색인을 확인한다.
+실행 증거의 적용 시점과 미추적 파일의 배포 여부는 따로 확인한다.
 
 ### 8.1 문서 역할과 구현 성숙도를 분리한다
 

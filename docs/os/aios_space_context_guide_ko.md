@@ -7,12 +7,23 @@
 > 상위 정본: [제품 목적](../meta/aios_product_direction_ko.md), [에이전트 운용 계약](../autonomy/agent_operating_contract_ko.md)
 > 전역 순서: [현재 작업흐름](../meta/minimal_io_and_maturity_workflow_ko.md#agent-consumer-next)
 
+### 2026-12-12에 대조한 실행 경계
+
+- **개발 VM** · §6.3의 `task-model-smoke-01`에서 첫 답변과 별도 질문 취소를 확인했다. §6.4의 두 답변·저장·재읽기 시험은 두 실행 모두 실패했다. 이번 검토는 기존 판정과 코드의 대조다.
+- **기본 ISO와 방 디스크** · [게스트 방 복구](../tools/testkit_guide_ko.md#게스트-방-디스크의-두-번-부팅)는 명시적으로 승인한 기록을 다시 읽는다. `chesi task`로 저장한 다음 작업은 문자열이다. 실행 중인 모델 질문의 UUID나 취소 권한을 복구하지 않는다.
+- **설치 이미지** · [이미지별 파일 목록과 판정](aios_operating_image_guide_ko.md#image-source-contract)을 따른다. 아래 체크포인트의 39개는 v0.10 CLI와 부팅 모듈의 합이다. 작업 트리에 있는 모든 Python 파일 수와 구분한다.
+
 ## 1. 동작과 사용자 경험
 
 v0.8에서 도입해 v0.10에 유지한 `ask` 문맥 경로는 MAIN 서비스가 관측한 자신의 실행 환경을 사용자 질문과 함께
 실제 모델 입력으로 전달한다. `space`는 관측을 갱신하고 사용자에게 같은 상태를 보여 준다.
 첫 `ask` 전에 관측이 없으면 MAIN이 최초 관측을 만든다. 이후에는 관측의 원래 시점을
 유지한다. 매 질문을 새 관측으로 표시하거나 자동 관리 재결속을 수행하지 않는다.
+
+아래는 같은 CLI가 backend를 직접 시작하는 경우다.
+[개발 VM](../../tools/hosted/qemu_console.py)의 일반 `-Agent`는 콘솔 진입 전에 실행 도구가 backend를 시작하므로
+첫 줄을 생략한다. 이 경로의 CLI에 기존 backend의 취소 권한이 생긴다고 가정하지 않는다.
+`-TaskSmoke`는 사전 시작을 건너뛰고 같은 CLI가 시작·소유한 backend에서 취소를 시험한다.
 
 ```text
 backend start
@@ -235,10 +246,10 @@ v0.9와 동일함을 확인했다. 적용 기록은 `guidance-application-01/rep
 
 격리 `interaction-v10-20260909`에는 질문 상태·비동기 worker·동일 CLI 소유 backend의
 정지 경계와 daemon·CLI를 연결했다. 후보는 CLI `0.10.0`/session 10/source 35,
-MAIN protocol 6/source 28이며 전체 Linux runtime Python 파일은 39개다. 이 수는 새
+MAIN protocol 6/source 28이며 당시 격리 후보의 Linux runtime Python 파일은 39개였다. 이 수는 새
 운영 이미지가 검증됐다는 뜻이 아니다. 원본 checkout의 CLI v0.9 제품 소스는 그대로다.
 독립 Task run verifier는 아래 실제 Linux fixture·Windows 재생을 통과했다. 이후 Windows 전체 검사와 Linux 추가 검사는 아래 §6.2의 보존 결과로 확인한다.
-대화형 Task의 실제 모델·CLI 종단 실행과 새 이미지 acceptance는 아직 완료하지 않았다.
+이 시점 이후 실제 모델·CLI 종단 실행은 §6.3에서 한정 범위로 통과했다. 새 이미지 acceptance는 미완료다.
 
 후보 명령 `ask <질문>`은 UUID를 먼저 만들고 접수를 저장한 뒤 프롬프트로 돌아온다.
 `task status <UUID>`, `task result <UUID>`, `task cancel <UUID>`는 같은 질문을 가리킨다.
@@ -290,12 +301,12 @@ probe 02는 좁힌 자원 처리와 독립 run verifier를 포함한 후속 snap
 146개 전달 파일, VM 77.704초, exit 0·정상 종료·강제 종료 없음과 세 시험의 원본
 regular artifact를 보존했다. Windows 독립 재생은 원본 289개 파일의 해시 불변도 확인했다.
 
-후속은 별도 TaskSmoke lane에서 실제 AI 모델의 접수→실행 중 조회→결과·취소를
-한 CLI 세션의 UUID와 연결하는 것이다. 보존된 전체 검사는 새 smoke 도구 변경의
+당시 다음 검증 목표는 별도 TaskSmoke에서 실제 AI 모델의 접수→실행 중 조회→결과·취소를
+한 CLI 세션의 UUID와 연결하는 것이었다. 결과는 §6.3에 있다. 보존된 전체 검사는 새 smoke 도구 변경의
 검증을 대신하지 않는다. source 39개 운영 이미지의 생성·acceptance는 그 뒤의 별도 범위다.
 기존 동기 `SpaceSmoke`의 고정 명령 배열을 그대로 새 CLI에 실행하면 접수 직후 다음
 명령으로 넘어가므로 새 Task 완료의 증거가 되지 않는다. UUID를 따라 완료를 기다리는
-별도 실행 계획이 필요하다. 대화 기록·범용 작업 수정·재시작 뒤 자동 재개는 후속이다.
+별도 실행 계획을 §6.3에 적용했다. 대화 기록·범용 작업 수정·재시작 뒤 자동 재개는 후속이다.
 
 통합 전 원형 검사의 증거는 각 작업 트리의 `build/async-inference-02/`,
 `build/backend-fenced-stop-01/`, `build/backend-terminal-binding-01/`에 둔다. 질문 상태·실행부의 보존 검사는 원본 작업 공간의
@@ -378,9 +389,13 @@ MAIN의 전체 모델 backend 독립 종료 관측과 최종 `UNKNOWN`을 각각
 stdout/stderr/입력·시간·원문 session과 실패 결과도 보존해야 한다. 기존
 `SpaceSmoke`와 역사 verifier는 각 source family의 계약을 유지한다.
 
-source 39개 운영 이미지 이행은 별도다. 이미지 부팅 시 backend를 시작하는 주체와 같은
-CLI의 실제 소유 handle 유무는 아직 분석하지 않았다. 외부 init이 시작한 backend를 CLI가
-자동 소유한다고 가정하지 않으며 기존 image35/36 family와 새 image39 실행을 구분한다.
+**설치 디스크의 소유권 확인 과제** · 2026-12-12에 [부팅 코드](../../hosted/linux/aios_boot/runtime.py)의
+`run_worker`가 초기 결속 없이 `shell.main()`을 호출하고, [모델 이미지 시험](../../tools/hosted/qemu_image.py)의
+`MODEL_PREFIX`가 그 CLI에 `backend start`를 보내는 것을 확인했다.
+[backend 클라이언트](../../hosted/linux/aios_backend/client.py)는 자식 프로세스와 lease를
+`_CHILDREN`·`_LEASES`에 보관한다. 기존 고정 명령 배열은 UUID별 결과를 기다리지 않는다.
+v0.10 설치 디스크에서 같은 CLI가 실제 취소 시점까지 소유권을 유지하는지,
+새 CLI나 재부팅 전의 오래된 UUID가 다른 backend에 영향을 줄 수 없는지는 별도 실증이 필요하다.
 
 <a id="evidence-report-feedback"></a>
 ### 6.4. 증거 보고·저장·재확인 Task — `PREPARED` (2026-09-24)

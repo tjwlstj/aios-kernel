@@ -1,4 +1,4 @@
 interface:
-  display_name: "AIOS Verification Guardian"
-  short_description: "Keep AIOS evidence and verifier verdicts fail-closed"
-  default_prompt: "Use $aios-verification-tooling-guardian to harden this AIOS verification path."
+  display_name: "AIOS 검증기와 증거"
+  short_description: "직렬 로그, 판정기, 기준선과 CI의 잘못된 통과 방지"
+  default_prompt: "$aios-verification-tooling-guardian 스킬로 증거에서 판정을 내리는 규칙과 실패 사례를 점검해 줘."

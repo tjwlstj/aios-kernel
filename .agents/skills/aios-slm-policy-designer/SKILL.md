@@ -1,11 +1,38 @@
 ---
 name: aios-slm-policy-designer
-description: Use when designing or editing AIOS autonomy, SLM policy actions, support matrices, verifier flows, telemetry frames, model control surfaces, or low-level AI action paths. Favor bounded structured proposals, observe-before-apply behavior, and rollback-first design.
+description: "AIOS 체시의 방 기억·승인·복원, Lean IdentityGate, 학교 실험, 자율 행동, 가중치 학습, 정리 주기(cadence), SLM 정책과 적용·롤백 설계에 사용한다."
 ---
 
 # AIOS SLM Policy Designer
 
-Keep model influence narrower than the kernel risk boundary.
+## Separate Chesi memory, learning and action
+
+Read `docs/kernel-room/chesi_os_ko.md` for the active protocol and
+`docs/kernel-room/chesi_school_ko.md` for the school experiment. Trace
+`hosted/linux/aios_room/` from `store.py` approval and source through
+`cycles.py`, `consolidation.py` and `weight_model.py`. Treat proposals,
+approved records, summaries, model output and action authority separately.
+Preserve school data, personal rooms, models and original adapters.
+
+For approval and revocation claims, check the statements and assumptions in
+`tools/research/formal/room/IdentityGate.lean`. Distinguish theorem checks
+from the bounded RoomStore comparison in `tools/research/formal/room/check.py`
+and separate disk, authentication and model tests.
+
+For a cadence comparison, start each arm in an isolated synthetic room with
+identical approved context and parent adapter. Cross fixed/adaptive weights
+with consolidation after one/three actions. Match action and rest budgets.
+Record candidate opportunities separately because cadence changes their count.
+
+- In `tools/hosted/`, use `observe_chesi_cadence.py` for the trial and
+  `verify_chesi_cadence.py` for independent replay. Check local model, QEMU
+  and storage prerequisites first. A planning request needs no trial.
+- Separate feedback, training, candidate gate and held-out scoring of the
+  final adapter (`score_chesi_cadence_weights.py`). Preserve parent hashes,
+  candidate decisions and rollback. Keep held-out data out of selection.
+- Report action order, completed work, pending events, spontaneous recalls
+  and the common approved-context question separately. One room does not
+  establish a general improvement.
 
 ## Place intelligence at the right layer
 
@@ -21,28 +48,16 @@ use `$aios-kernel-room-architecture`.
 
 ## Establish identity before enforcement
 
-- Bind every actionable Node to an existing Cell through an explicit namespace.
-- Bind every NodeBit to one parent Node and record its source and generation.
-- Do not equate runtime NodeBit, SLM policy nodes, agent-profile nodes,
-  pipelines, tasks, processes, or rings by matching numeric IDs.
-- Keep Axis Gate as a consumer of canonical state, not a replacement for the
-  Cell/Node management graph.
+- Require explicit Cell binding, one parent per NodeBit, namespace, source
+  and generation. Keep Axis Gate downstream of canonical state.
 - Require principal, target ownership, operation class, stale-generation
-  revalidation, and rollback before adding a broad authorize path.
+  revalidation and rollback before authorization.
 
 ## Define the action contract
 
-Specify fixed fields such as:
-
-- `schema`
-- `target`
-- `action`
-- `delta` or bounded parameters
-- `risk_level`
-- `reason`
-- `support_state`
-- `verifier_requirement`
-- `rollback_token`
+Record `schema`, `target`, `action`, bounded parameters or `delta`,
+`risk_level`, `reason`, `support_state`, `verifier_requirement` and
+`rollback_token`.
 
 Use enum-backed actions, clampable ranges, explicit unsupported-target
 rejection, and versioned schemas. Never generate raw pointers, register writes,

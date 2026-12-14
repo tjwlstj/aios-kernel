@@ -1,4 +1,4 @@
 interface:
-  display_name: "AIOS SLM Policy Designer"
-  short_description: "Design bounded AIOS autonomy actions with rollback paths"
-  default_prompt: "Use $aios-slm-policy-designer to design this bounded AIOS autonomy or SLM change."
+  display_name: "AIOS 체시 행동과 학습"
+  short_description: "행동 제안, 가중치 적응과 기억 정리 주기의 효과를 분리"
+  default_prompt: "$aios-slm-policy-designer 스킬로 가중치 갱신과 기억 정리 주기의 효과를 구분해 관찰할 방법을 설계해 줘."

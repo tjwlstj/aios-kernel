@@ -1,8 +1,10 @@
 # AIOS 설계 문서 인덱스
 
+[현재 동작과 방향 문답](meta/direction_review_ko.md) · [기술 표준](meta/technical_standards_ko.md) · [실행 방법](../README.md#먼저-실행해-보기)
+
 > 문서 역할: 문서 탐색 색인
 > 문서 수명주기: 활성
-> 마지막 내용 검토: 2026-09-24 — v0.10 증거 경계·5bd readout 게시/검토와 증거 보고 Task PREPARED/실제 QEMU FAIL의 정본 진입 대조
+> 2026-12-15에 부팅 도구와 연구 결과의 진입 경로를 갱신했다. 근거 시점은 각 문서에 따른다.
 
 이 파일은 `docs/` 아래 문서를 찾는 **단일 탐색 색인**이다. 제품 목적은
 [제품 방향 정본](meta/aios_product_direction_ko.md), 다음 작업은
@@ -14,7 +16,14 @@
 
 | 필요한 것 | 먼저 읽을 문서 | 문서 역할 |
 |---|---|---|
-| 제품 목적, AI의 작업 공간·사용자 상호작용, 성공 기준 | [제품 방향 정본](meta/aios_product_direction_ko.md) | 제품 방향 정본 |
+| 통합 OS의 네 목표, 우선순위와 Room의 공간 인지 | [제품 방향 정본](meta/aios_product_direction_ko.md#integrated-os) | 제품 방향 정본 |
+| 구성요소별 신경망, 메인 AI와 정보 전달 방식 | [방향 문답](meta/direction_review_ko.md#neural-signal) | 선행 설계, 현재 구현과 [공통축 게스트 시험](meta/room_axis_trial_ko.md) |
+| 하위 신경망의 수치 상태 | [연속 상태 설계와 예측 시험](meta/lower_network_ko.md) | 내부 상태, 필수 관측과 예측의 분리, 합성 시험의 한계 |
+| 게임에서 기억 변화 관찰, 워커의 연산 비용 | [하위 신경망 관측과 단순화](meta/observation_study_ko.md) | [게임](https://tjwlstj.github.io/aios-kernel/starpost/) · [비용 비교](https://tjwlstj.github.io/aios-kernel/compare/) · QEMU와 WSL 2, Lean 단일 모듈의 검증 범위 |
+| MAIN용 가중치 수집과 프로그램 실행 | [게스트 코딩과 LoRA 후보](meta/main_weight_lab_ko.md) | 오프라인 연구, 재검증과 실패 범위 |
+| ID, 관측, 승인, 복구, 시험 결과 작성 | [기술 표준](meta/technical_standards_ko.md) | 공통 변경·판정 기준 |
+| 기본 CD, 전용 방 디스크, 워커 | [부팅·작업 예시](../tools/testkit/README.md), [설치 이미지와 차이](os/aios_operating_image_guide_ko.md#image-source-contract) | 시험 환경별 실행과 복원 범위 |
+| 체시의 기억과 행동 선택, 교육 기록 | [체시 OS](kernel-room/chesi_os_ko.md), [학교](kernel-room/chesi_school_ko.md) | 승인 기록, 학습 실험과 수업 이력 |
 | 요청 분류, 정본·스킬·검증 선택 | [통합 작업 진입 가이드](meta/integrated_work_guide_ko.md) | 진입 가이드 |
 | 저장소 AI 작업·게시 규칙 | [AGENTS.md](../AGENTS.md), [프로젝트 스킬 색인](../.agents/README.md) | 작업 규칙·스킬 라우터 |
 | 현재 구현, 빌드 명령, 저수준 불변식 | [CLAUDE.md](../CLAUDE.md) | 현재 구현 mirror·운영 기준 |
@@ -86,7 +95,7 @@
 - [slm_autonomous_kernel_plan.md](autonomy/slm_autonomous_kernel_plan.md)
 - [slm_hardware_onboarding_ko.md](autonomy/slm_hardware_onboarding_ko.md)
 - [slm_learning_optimization_ko.md](autonomy/slm_learning_optimization_ko.md)
-- [static_chaos_agent_architecture_ko.md](autonomy/static_chaos_agent_architecture_ko.md)
+- [static_chaos_agent_architecture_ko.md](autonomy/static_chaos_agent_architecture_ko.md) — 2026-03-28 장치별 소형 모델과 결과 병합의 선행 설계. [현재 목표](meta/aios_product_direction_ko.md#neural-coordination)와 구별한다.
 - [ai_resource_management_development_plan_ko.md](autonomy/ai_resource_management_development_plan_ko.md) — 활성 분야별 작업 계획; 전역 순서는 성숙도 작업흐름이 소유
 
 ## os/ — 유저스페이스 OS 계층
@@ -123,6 +132,8 @@
 - [gemini_driver_userspace_checkpoint_ko.md](tools/gemini_driver_userspace_checkpoint_ko.md) — `OLD`; M1/M2 이전 점검 기록
 
 ## meta/ — 점검 보고서 · 로드맵 · 외부 사례 · 릴리스
+- [기술 표준](meta/technical_standards_ko.md) — 활성 공통 검토 기준. 실행 주체, 식별, 권한, 복구와 증거를 다룬다.
+- [방향 문답](meta/direction_review_ko.md) — `REVIEW`. 인계서 대응표, 외부 자료와 대안별 첫 시험
 - [aios_product_direction_ko.md](meta/aios_product_direction_ko.md) — 활성 제품 방향 정본; 로컬 효율·작업 공간·지속 상호작용의 의미와 성공 기준
 - [integrated_work_guide_ko.md](meta/integrated_work_guide_ko.md) — 저장소 전체 작업 진입·라우팅과 문서 관리 가이드
 - [self_reference_research_workflow_ko.md](meta/self_reference_research_workflow_ko.md) — 활성 연구·실증 운영 가이드; 실제 증거·beta·기존 GPT 검토의 반복 절차와 5bd readout 이후 E0 Task 준비 경계, 전역 큐 아님
@@ -133,9 +144,9 @@
 - [old_docs_check_2026_07_03_ko.md](meta/old_docs_check_2026_07_03_ko.md) — `REVIEW`; 과거 분류 근거를 보존하는 문서 감사 기록
 - [minimal_io_and_maturity_workflow_ko.md](meta/minimal_io_and_maturity_workflow_ko.md) — 활성 정본; 유일한 전역 작업 큐와 기술축 성숙도
 - [hardening_baseline_2026_07_02_ko.md](meta/hardening_baseline_2026_07_02_ko.md) — OLD/REVIEW historical baseline; current SMAP/entry-AC status is in the maturity workflow and handoff notes
-- [inspection_report_2026_04_15.md](meta/inspection_report_2026_04_15.md) — 역사 기록
-- [inspection_report_2026_03_30.md](meta/inspection_report_2026_03_30.md) — 역사 기록
-- [inspection_and_gaps_ko.md](meta/inspection_and_gaps_ko.md) — 역사적 점검 참고
+- [inspection_report_2026_04_15.md](meta/inspection_report_2026_04_15.md) — `OLD`. 4월 점검 이력
+- [inspection_report_2026_03_30.md](meta/inspection_report_2026_03_30.md) — `OLD`. 3월 종합 점검
+- [inspection_and_gaps_ko.md](meta/inspection_and_gaps_ko.md) — `OLD`. 3월 부족점 점검
 - [current_kernel_gap_report_ko.md](meta/current_kernel_gap_report_ko.md) — `OLD`; M1/M2 이전 gap report
 - [commercial_stability_baseline_ko.md](meta/commercial_stability_baseline_ko.md) — `REVIEW`; 2026-04 QEMU health/driver checkpoint
 - [ai_native_os_github_landscape_ko.md](meta/ai_native_os_github_landscape_ko.md) — 2026-04-21 역사적 조사(`OLD`)

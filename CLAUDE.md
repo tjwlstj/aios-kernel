@@ -20,8 +20,16 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Product purpose and documentation authority
 
-AIOS aims to let AI understand its working environment and current state, operate
-reliably and efficiently on local resources, and interact continuously with the user.
+Chesi OS has a boot-local turn controller, a time-sliced kernel text scan, and an owner-side Room store. Ollama generates recall answers and task drafts. The hosted activity cycle uses a separate pinned Qwen3-0.6B to select health, recall or brief from eligible jobs. Rest can consolidate verified outcomes, and adaptive mode trains a reversible attention LoRA subject to a fixed qualification gate. This three-action path is `PARTIAL`. [Chesi OS guide and launchers](docs/kernel-room/chesi_os_ko.md)
+
+AIOS aims to be an integrated OS. Its priorities are AI operation of the system,
+continuous AI activity, shared human and AI use, and continuity across computers, in that order.
+Room should let AI locate its work, identify shared dependencies and reason about the scope of a change.
+Measure decision quality and total system cost together. This is a design objective.
+The target architecture uses local neural networks to select timely signals for a central AI that
+performs the final computation and coordinates the system. Linux provides hardware support and
+reduces driver maintenance work. Existing role budgets do not demonstrate neural coordination.
+See the [design](docs/meta/direction_review_ko.md#neural-signal) and [synthetic five-function guest experiment](docs/meta/room_axis_trial_ko.md).
 Read the [product direction canon](docs/meta/aios_product_direction_ko.md) before
 selecting work. Environment awareness and user interaction are product outcomes in
 their own right; each change also records its relationship to the Kernel Room model
@@ -29,14 +37,18 @@ and its implementation maturity separately.
 
 The [workflow](docs/meta/minimal_io_and_maturity_workflow_ko.md) owns the single global
 queue. The [freshness registry](docs/meta/document_freshness_registry_ko.md) records
-review scope, evidence boundaries, and recheck triggers. Content review: 2026-09-13
-against this checkpoint's v0.10 development sources. The 2026-09-09 review and v0.8/v0.9
-source/run records remain historical evidence tied to their original snapshots.
+review scope, evidence boundaries, and recheck triggers. The 2026-12-12 review covers
+the delivery paths, [technical standards](docs/meta/technical_standards_ko.md) and
+[direction questions](docs/meta/direction_review_ko.md). Earlier runs retain their original inputs.
+The local working tree includes offline Linux CD launchers, a dedicated guest Room data disk
+and VM-only SHA-256 workers. Check their presence before using a fresh checkout.
+Two preserved synthetic disk tests recovered approved revision 2 after QEMU termination.
+In-flight model Task resumption across reboots remains unimplemented.
 Windows host and Linux process-fixture results are recorded separately from the bounded
 actual-model TaskSmoke PASS: one answer, another running Task cancelled, worker exit, and independently observed whole-backend exit. Image39 acceptance remains incomplete; this mirror update is not an execution verdict.
 Historical image runs below retain their original source snapshots and verdicts.
-They do not validate later source edits; the [image publication boundary](docs/os/aios_operating_image_guide_ko.md)
-owns the exact distinction (section 11).
+See the [versioned image contract](docs/os/aios_operating_image_guide_ko.md#image-source-contract)
+before building or evaluating an installed disk.
 
 ## Build & Test Commands
 
@@ -122,8 +134,11 @@ records 24. Archived CLI schemas 1/2/3/4/5/6 and MAIN run schemas 1/2/3 remain r
 retained sources. These preserved contracts do not validate this checkpoint's development sources.
 
 Development CLI 0.10.0/session schema 10 records 35 runtime source files; MAIN protocol/run
-schema 6 records 28. Receipt schema 3 and space/backend schema 1 stay unchanged. The whole
-hosted Python runtime has 39 files. `space` refreshes MAIN's observed environment; `ask` records
+schema 6 records 28. Receipt schema 3 and space/backend schema 1 stay unchanged.
+The v0.10 image target combines 35 CLI sources and four boot files. The installed-image
+verifier accepts the older 35/36-file sets. The builder copies the whole hosted tree,
+which has 56 Python files including Room and worker modules as of 2026-12-12.
+`space` refreshes MAIN's observed environment. `ask` records
 a UUID Task before dispatch and returns to the prompt. `task status|result|cancel UUID` refers to
 the same accepted request. Direct legacy MAIN6 `ask` IPC is rejected as `request-task-required`.
 
@@ -479,7 +494,7 @@ three fixed contexts, makes six fresh queries with no retries, and executes no W
 All six outputs remained OBSERVE/SELF. Both conditions scored action/revision 1/3 and attribution
 0/3; experiment integrity and independent audit passed for 379 files, while the evaluation
 remains STATIC_ONLY without a goal metric.
-The current frozen Windows suite collected 238 tests: 234 passed and four link-privilege tests
+The September 2026 frozen Windows suite collected 238 tests. 234 passed and four link-privilege tests
 skipped in 978.276 seconds. Its 19 research/test files were unchanged; the old 14 still match
 the prior actual run. The bfea CI does not certify this subsequent readout source. The readout
 was published as `5bd35e81`; its seven CI jobs and separate artifact audit passed. The existing

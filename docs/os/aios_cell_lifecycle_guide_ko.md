@@ -17,7 +17,7 @@
 > 작성: 2026-09-07
 
 이 문서의 `cell-01` PASS는 보존된 CLI v0.5/session schema 5/source 25개와
-MAIN run schema 3/source 18개의 실행 증거다. 현재 CLI v0.7/schema 7/source 31개,
+MAIN run schema 3/source 18개의 실행 증거다. 후속 CLI v0.7/schema 7/source 31개,
 MAIN protocol/run 4/source 24개는 receipt 2의 backend 관리·실행 결속을 유지한다.
 [backend 수명 가이드](aios_backend_lifecycle_guide_ko.md)의 v0.6 `backend-02`는 로컬 Linux·실제 모델·
 교체 후 요청 거부·명시적 복구·자원 관측·인터넷·정상 종료와 당시 소스 재검증을 통과했다.
@@ -63,7 +63,11 @@ Cell active/generation은 private management state에 저장하며 MAIN 재시�
 
 ## 사용과 버전
 
-Windows 진입점 `tools/hosted/Start-AiosConsole.ps1 -Agent`에서 다음 명령을 사용한다.
+아래는 Windows 개발 VM `tools/hosted/Start-AiosConsole.ps1 -Agent`의 보존된 동기 요청 예시다.
+2026-12-12 기준 개발 CLI v0.10에서 실행할 때는 질문 접수와 결과를 구분한다.
+비활성 중에는 모델 요청이 차단되는지 확인한다. 재결속 후 접수된 질문은 같은 UUID로
+`task status <UUID>`와 `task result <UUID>`를 조회한다. [TaskSmoke](aios_space_context_guide_ko.md)는
+Cell 비활성화와 재결속 전체를 검증하지 않는다. 가상 워커의 오프라인 전환과 작업 재배정도 별도 시험이다.
 
 ```text
 agent start
@@ -149,7 +153,7 @@ readiness와 완료 횟수는 변하지 않았다.
 `linux-serial.log`, `session/`, `agent/runs/`, `model-backend/`에 원자료를 보존했다.
 당시 v0.5 runtime source를 직접 대조한 후속 독립 재생도 PASS이며, 별도
 `current-source-replay.json`에 일곱 검사기 hash와 원래 verdict hash를 기록했다.
-이 파일명은 당시 대조 시점을 뜻하며 현재 v0.7 소스와 일치한다는 주장이 아니다.
+이 파일명은 당시 대조 시점을 뜻한다. 후속 v0.7과 v0.10의 소스 일치는 별도로 확인해야 한다.
 마지막 재생은 필요한 stale 관계 거부를 단순 RPC 오류로 바꾼 두 반례도 거부했다.
 관측 오류를 Cell 무효화 증거로 대신할 수 없다.
 

@@ -1,16 +1,38 @@
 # AIOS - AI-Native Operating System
 
-<p align="center">
-  <strong>AI가 자신의 작업 공간을 이해하고 사용자와 함께 활동하는 AI-native 운영 환경</strong>
-</p>
+AIOS는 AI가 시스템 전체의 관계와 변화를 파악하고 직접 운영하는 **통합 운영체제**를 목표로 합니다.
 
----
+[현재 가능한 일과 방향 문답](docs/meta/direction_review_ko.md) · [기술 표준](docs/meta/technical_standards_ko.md) · [문서 색인](docs/README.md) · [개발 순서](docs/meta/minimal_io_and_maturity_workflow_ko.md#agent-consumer-next)
+
+## AIOS 연구실
+
+[연구 페이지](https://tjwlstj.github.io/aios-kernel/) · [별바람 우체국 플레이](https://tjwlstj.github.io/aios-kernel/starpost/) · [관측 비용 비교](https://tjwlstj.github.io/aios-kernel/compare/) · [실험 조건과 결과](docs/meta/observation_study_ko.md)
+
+**2026-12-15** · AI가 작업과 자원의 관계를 파악할 때 어떤 판단을 반복하고, 언제 쉬어도 될까요? 브라우저에서 게임을 직접 조작하거나 기록을 한 장면씩 넘겨 보세요. 같은 입력에서도 기억을 지우면 선택이 어떻게 바뀌는지 살펴볼 수 있습니다.
+
+- **확인한 동작** · Linux 기반 콘솔 부팅과 서비스 제어, QEMU와 WSL 2에서 독립 작업을 처리한 워커의 해시 일치를 확인했습니다.
+- **연구 결과** · 게임에서는 252바이트 표가 정상 조건의 행동 6,144개를 모두 재현했습니다. 워커의 CPU 예측표는 연산 시간을 줄였지만 두 검증 집단에서 오차 기준을 충족하지 못했습니다.
+- **다음 검증** · 상태 변화 알림을 유지하면서 반복되는 예측을 줄일 수 있는지 확인합니다. [하위 신경망 설계](docs/meta/lower_network_ko.md)와 실제 운영 환경의 검증을 구분합니다.
+
+## 먼저 실행해 보기
+
+이 브랜치에 두 `OPEN_AIOS_*` 실행기와 워커 시험 도구가 들어 있습니다. 부팅 매체, 모델과 개인 데이터는 포함하지 않았습니다. 먼저 아래 가이드에서 실행하려는 환경에 필요한 파일을 확인하세요.
+
+| 하려는 일 | 시작 방법 | 확인할 수 있는 것 |
+|---|---|---|
+| AIOS 부팅 | [기본 CD 준비](tools/testkit/README.md#aios-기본-콘솔-iso-부팅하기) 후 `OPEN_AIOS_VM.cmd` | RAM에서 Linux 기반 `aios>` 콘솔을 열고 CPU·메모리, 서비스 시작·정지, `exit`로 종료 |
+| 껐다 켜서 체시의 방 다시 열기 | [방 디스크 준비](tools/testkit/README.md#껐다-켜도-이어지는-체시의-방) 후 `OPEN_AIOS_ROOM_VM.cmd` | 게스트 전용 디스크에서 승인한 이름과 다음 일을 `chesi recall`로 조회 |
+| 호스트에서 체시와 일하기 | [대화](OPEN_CHESI.cmd) · [자율 작업](OPEN_CHESI_AUTO.cmd) · [활동·휴식·학습](OPEN_CHESI_CYCLE.cmd) | 개인 방에서 커널 점검, 기억 복원과 초안 작성, 로컬 Qwen3의 다음 행동 선택과 [가중치 후보 비교](docs/kernel-room/chesi_os_ko.md) |
+| 두 가상 워커에 독립 작업 맡기기 | [직렬 포트](tools/testkit/README.md#내-작업-파일을-두-워커에서-실행하기) · [가상망 TCP](tools/testkit/README.md#전용-가상망에서-tcp로-작업-보내기) | 디스크 없는 Linux VM의 SHA-256 결과와 로컬 SQLite 기록, TCP 연결 상태와 재배정 |
+
+방 디스크에서 승인된 정보를 복원할 수 있습니다. 게스트의 `chesi cancel`은 승인 전 제안만 취소합니다. 실행 중이던 모델 질문을 재부팅 뒤 자동으로 이어 가는 기능은 계획 단계입니다. [부팅 방식과 검증 범위](docs/os/aios_operating_image_guide_ko.md#image-source-contract)
 
 ## Overview
 
-AIOS는 **AI가 자신의 작업 공간과 상태를 이해하고, 로컬 자원을 효율적으로 사용하며,
-사용자와 지속적으로 상호작용하는 운영 환경**을 만듭니다. 공간 인지, 편안하고 안정적인
-실행, 작업 중 사용자 개입을 제품의 중심 가치로 둡니다.
+[제품 우선순위](docs/meta/aios_product_direction_ko.md#integrated-os)는 AI의 시스템 운영, AI의 지속적인 활동, 사람과 AI의 공동 사용, 여러 컴퓨터에서의 연속성 순입니다.
+Room은 AI가 자기 위치와 주변의 작업·자원이 어떻게 연결되는지 파악하는 기준입니다. 어떤 변화가 어느 작업에 영향을 주는지 판단하는 능력과 그 판단에 드는 비용을 함께 평가합니다.
+
+[목표로 하는 연산 구조](docs/meta/aios_product_direction_ko.md#neural-coordination)에서는 각 구성요소의 신경망이 필요한 정보를 제때 전달하고 메인 AI가 최종 연산과 조율을 맡습니다. 장치 지원과 드라이버 유지보수 부담을 줄이기 위해 현재 Linux 커널을 사용합니다. [신경망 간 협력은 설계 단계](docs/meta/direction_review_ko.md#neural-signal)입니다. [공통축의 다섯 기능](docs/meta/room_axis_trial_ko.md)은 기본 이미지에서 합성 입력으로 비교했습니다.
 [제품 목적 정본](docs/meta/aios_product_direction_ko.md)이 의미와 성공 기준을 소유합니다.
 
 관리 핵심은 **Room → Cell → Node → NodeBit**입니다. 현재 Linux-hosted userspace가
@@ -23,8 +45,13 @@ MAIN 모델 요청, 제한된 서비스·Cell·backend 수명과 명시적 결�
 이 체크포인트의 개발 소스 v0.10은 MAIN 환경 문맥 전달과 질문 UUID의 접수·조회·결과·명시적 취소를
 연결했습니다(`PARTIAL`). 보존된 v0.8 실제 문맥 소비의 수정 검증기 재생과 이 개발 소스의
 Windows·Linux fixture 결과는 [환경 문맥 가이드](docs/os/aios_space_context_guide_ko.md)가 소유합니다.
-실제 모델의 정상 답변 1회와 별도 진행 중 Task의 취소·worker 종료·전체 backend 독립 종료 관측을 같은 CLI에서 검증했습니다. source 39개 운영 이미지 acceptance는 아직 없습니다.
+보존된 실제 모델 시험에서는 같은 CLI에서 답변 한 건과 다른 질문의 취소, worker와 backend의 종료를 확인했습니다. 새 설치 이미지 수락은 미완료입니다.
 이전 대화·범용 작업 수정·CLI 소실/재부팅을 넘는 자동 재개는 `PLANNED`입니다.
+
+[체시의 기억 정리 실험](docs/kernel-room/chesi_os_ko.md#행동-한-번-또는-세-번-뒤에-기억-정리하기)에서는 정리 간격에 따라 행동 순서가 달라졌습니다. 네 조건의 별도 평가 점수는 모두 95/96이었습니다.
+
+<details>
+<summary>2026년 9월 자기 참조 연구와 증거 보고 Task의 실패 기록</summary>
 
 사용자가 승인한 장기 실증은 자기 참조·관측·행동·피드백을 실제 사용으로 연결합니다.
 현재 첫 단계는 같은 pinned Qwen을 Windows CPU에서 쓰는 private sandbox 연구 실험이며
@@ -35,7 +62,7 @@ FAIL/NOT_EVALUABLE을 보존했습니다. 입력 정정 후 calibration은 실�
 독립 감사 PASS를 확보했지만, 두 조건 모두 관측을 반복해 목표 0·후보 개선 미관측입니다.
 이후 관측 블록의 위치만 바꾼 고정 상태 6응답 진단도 두 조건의 출력이 모두 같아
 행동·귀속 개선을 관측하지 못했습니다. 실행 무결성·독립 감사 PASS이며 `STATIC_ONLY`로,
-실제 행동이나 목표 달성을 시험한 결과는 아닙니다. 현재 Windows 검사는 238개 중
+실제 행동이나 목표 달성을 시험한 결과는 아닙니다. 당시 Windows 검사는 238개 중
 234 PASS·권한 조건 4 skip입니다. 이 결과는 beta `5bd35e81`의 CI 7/7 성공과
 기존 GPT 연구 대화의 범위가 제한된 검토까지 마쳤습니다. 실제 AIOS 증거를 첫 UUID
 Task가 보고하고, driver의 한 파일 저장·재읽기 결과를 두 번째 Task가 판단하는
@@ -48,6 +75,8 @@ Task가 보고하고, driver의 한 파일 저장·재읽기 결과를 두 번�
 반복 연구·검토 절차를, [전역 큐](docs/meta/minimal_io_and_maturity_workflow_ko.md#self-reference-acceptance)는
 전체 다섯 단계 수락 기준을 소유합니다. 첫 pilot의 응용 owner 검사를 native 권한 구현으로 보지 않습니다.
 
+</details>
+
 
 ### 시작하기
 
@@ -55,6 +84,7 @@ Task가 보고하고, driver의 한 파일 저장·재읽기 결과를 두 번�
 |---|---|
 | 제품 목적과 사용자·AI 경험 이해 | [제품 목적 정본](docs/meta/aios_product_direction_ko.md) |
 | 새 작업에서 읽을 문서·검증 경로 선택 | [통합 작업 진입 가이드](docs/meta/integrated_work_guide_ko.md) |
+| 변경 시 기술 기준과 검증 범위 정하기 | [기술 표준](docs/meta/technical_standards_ko.md) |
 | 다음 개발 조각 확인 | [전역 작업흐름](docs/meta/minimal_io_and_maturity_workflow_ko.md) |
 | 문서의 검토 범위와 재검토 필요 확인 | [문서 신선도 원장](docs/meta/document_freshness_registry_ko.md) |
 | 운영 이미지 생성·검증·실행 | [운영 이미지 가이드](docs/os/aios_operating_image_guide_ko.md) |
@@ -268,7 +298,7 @@ aios-kernel/
 │   ├── interrupt/  mm/  sched/  hal/  runtime/  drivers/  lib/
 │   └── include/        #    커널 공개 헤더
 │
-├── os/                 # ② AIOS native ring3 런타임 + 전용 프로그램
+├── os/                 # ② native ring3 설계와 호스트 도구
 │   ├── runtime/  main_ai/  compat/  examples/  tools/
 │   └── apps/           #    전용 프로그램 (스캐폴드)
 │
@@ -279,10 +309,10 @@ aios-kernel/
 ├── store/              # ⑤ 부팅 후 온라인 드라이버/프로그램 다운로드 카탈로그
 │   └── catalog/
 ├── tools/              # ⑥ 테스트·빌드 + 외부 source 정책 검증
-│   ├── testkit/
+│   ├── testkit/  hosted/  research/  check_docs.py
 │   └── platform/       # manifest/guard only; hosted runtime 아님
 ├── docs/               # ⑦ 설계 문서 (kernel/ autonomy/ os/ models/ tools/ meta/ kernel-room/)
-└── .github/workflows/  # CI (linux-boot-check)
+└── .github/workflows/  # CI
 ```
 
 ## Build & Run

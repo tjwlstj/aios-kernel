@@ -1,4 +1,4 @@
 interface:
-  display_name: "AIOS Linux Substrate Curator"
-  short_description: "Curate Linux substrate sources without importing code"
-  default_prompt: "Use $aios-linux-substrate-curator to review this Linux substrate resource or hosted-backend proposal safely."
+  display_name: "AIOS Linux 실행 환경"
+  short_description: "Linux 서비스와 운영 이미지, 워커, 원본 출처와 사용 조건 검토"
+  default_prompt: "$aios-linux-substrate-curator 스킬로 Linux 실행 경로의 구현 범위와 검증 근거, 외부 코드 사용 조건을 검토해 줘."

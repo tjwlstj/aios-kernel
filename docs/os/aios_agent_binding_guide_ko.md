@@ -172,9 +172,13 @@ H1의 `binding-trace-v1.contract.json`과 기존 native projection은 그대로 
 
 ## 7. 실행 표면과 문서 연결
 
-다음 MAIN 명령은 CLI v0.3에 도입됐으며 현재 v0.7에서도 제공한다. 당시 실제 Linux
-통합 실행 결과는 §8에서 구분하고, 후속 Cell 관리 검증은 아래 Cell 수명 가이드를 따른다.
-기존 `service` 명령은 CONSOLE_RUNTIME용이다.
+아래는 CLI v0.3에 도입된 MAIN 명령을 동기 요청으로 사용하던 시기의 예시다. 당시 실제 Linux
+통합 실행 결과는 §8에서 구분한다. `service`는 CONSOLE_RUNTIME용이다.
+
+**2026-12-12의 개발 VM 경로** · `Start-AiosConsole.ps1 -Agent`는 콘솔 진입 전에 backend를 시작한다.
+v0.10에서는 결속 후 `ask`가 반환한 UUID로 `task status <UUID>`, `task result <UUID>`를 확인한 뒤
+재시작을 시험한다. 같은 CLI가 직접 시작한 backend의 취소는 [별도 TaskSmoke](aios_space_context_guide_ko.md)에서 검증했다.
+가상 PXE 워커의 UUID는 이 절의 MAIN 결속에 사용하지 않는다.
 
 ```text
 agent start                 # 실제 모델 준비를 포함한 MAIN 시작
@@ -208,7 +212,7 @@ backend 교체·종료를 발견하면 MAIN이 살아 있어도 readiness와 결
 [backend 수명 가이드](aios_backend_lifecycle_guide_ko.md)의 구현은 `PARTIAL`이며
 `backend-02`에서 로컬 Linux·실제 모델·교체 후 요청 거부·명시적 복구·자원 관측·
 인터넷·정상 종료와 당시 v0.6 보존 소스의 독립 재검증을 통과했다.
-현재 v0.7의 `backend recover`는 같은 CLI가 미리 확보한 child pidfd를 사용한 supervisor
+v0.7에 도입된 `backend recover`는 같은 CLI가 미리 확보한 child pidfd를 사용한 supervisor
 소실 뒤 명시적 정리다(`PARTIAL`, 실제 Linux·모델 기록의 별도 독립 재검증 PASS; 원본 FAIL 보존). 별도 `RECOVERED` 증거와
 그 뒤의 MAIN 재시작·발견·재결속은 위 backend 수명 가이드를 따른다.
 
@@ -218,7 +222,9 @@ backend 교체·종료를 발견하면 MAIN이 살아 있어도 readiness와 결
 
 ### 7.1 구현된 실행 제한
 
-현재 CLI v0.7은 명시적 backend 복구를 포함한 session schema 7과 runtime source 31개의 hash를 남긴다.
+보존된 CLI v0.7은 명시적 backend 복구를 포함한 session schema 7과 runtime source 31개의 hash를 남겼다.
+이 절의 MAIN schema 4와 receipt 2는 해당 버전의 계약이다. v0.10은 [환경 문맥 가이드 §3](aios_space_context_guide_ko.md)의
+session 10·MAIN 6·receipt 3을 사용한다.
 과거 schema 1/source 8개, schema 2/source 12개, v0.3/schema 3/source 20개,
 v0.4/schema 4 및 v0.5/schema 5/source 25개, v0.6/schema 6/source 31개의 계약도 당시 보존 소스로 재생한다. 자원 관측의 계약·검증
 범위는 [자원 관측 가이드](aios_resource_observation_guide_ko.md)를 따른다. MAIN protocol과 개별 실행은
@@ -269,7 +275,8 @@ run, 요청·응답 원문, 관리 상태, backend command/output/exit, 모델 b
 공식 upstream receipt를 함께 보존한다. 독립 재생은 다음과 같다.
 
 ```powershell
-py -3 tools/hosted/verify_agent.py <새-실행-결과-디렉터리> --workflow
+$run = (Resolve-Path -LiteralPath (Read-Host 'AgentSmoke 결과 폴더') -ErrorAction Stop).Path
+py -3 tools/hosted/verify_agent.py $run --workflow
 ```
 
 `-CellSmoke`는 Cell 1 비활성화·재활성화와 명시적 재결속을 검증하는 별도 시나리오다.
@@ -354,8 +361,8 @@ poweroff 전 줄바꿈 수정도 확인했다.
 이유로 전체 H2/H3를 CURRENT로 올리지 않는다. 현재 backend 자체 교체·종료의 관리·실행
 결속은 별도 가이드의 `backend-02`에서 로컬 실제 실행과 당시 소스 재검증을 통과했다.
 이 기록은 보존된 소스의 증거다.
-성숙도는 `PARTIAL`이다. 현재 CLI 31개 소스의 supervisor 복구·실제 모델 기록은 별도
-독립 재검증을 통과했다. 현재 source 35개의 모델 운영 이미지와 동일 worker의 recover·즉시 exit는
+성숙도는 `PARTIAL`이다. 당시 CLI 31개 소스의 supervisor 복구·실제 모델 기록은 별도
+독립 재검증을 통과했다. 보존된 source 35개의 모델 운영 이미지와 동일 worker의 recover·즉시 exit는
 [운영 이미지 가이드](aios_operating_image_guide_ko.md)의 별도 실제 acceptance를 통과했다.
 CLI 소실·재부팅 이후 복구, network/storage 등 전체 workload·per-Cell pressure/ownership,
 collector restart·host reboot 등 전체 H3, 범용 설치·영속 AI 상태·업데이트,

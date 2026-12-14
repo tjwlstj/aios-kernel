@@ -1,5 +1,34 @@
 # AIOS 반복 부팅 운영 이미지 가이드
 
+<a id="image-source-contract"></a>
+## 지금 부팅할 경로와 설치 이미지의 소스 계약
+
+**2026-12-15 확인** · Linux 기반 `aios>`를 먼저 사용하려면 [BIOS CD 준비와 실행](../../tools/testkit/README.md#aios-기본-콘솔-iso-부팅하기)을 따른다.
+CD·방 실행기와 생성기는 이 브랜치에 포함한다. 기본 CD는 RAM에서 실행한다. 방 프로필은 별도 ext4 디스크에 승인한 기록을 남긴다.
+[정상 종료와 QEMU 강제 종료 뒤 복구](../tools/testkit_guide_ko.md#게스트-방-디스크의-두-번-부팅)는 이 데이터 디스크에서 확인했다.
+이 문서가 다루는 **설치된 시스템 디스크**에서 v0.10의 실제 질문·취소와 재부팅 복구는 아직 검증하지 않았다.
+
+| 대상 | CLI 파일 수 | 부팅 모듈을 포함한 설치 파일 수 | 근거와 판정 |
+|---|---:|---:|---|
+| v0.6·v0.7 | 31 | 35 | `IMAGE_SOURCES`. 보존된 `image-07`·`model-image-05` 등 해당 실행의 판정만 유지 |
+| v0.8·v0.9 | 32 | 36 | `SPACE_IMAGE_SOURCES`. 버전과 세션 스키마를 확인하는 검증 계약 |
+| v0.10 | 35 | 39 | `TASK_SOURCES`와 부팅 모듈 4개를 합한 목표. [개발 VM의 TaskSmoke](aios_space_context_guide_ko.md)는 제한된 흐름을 통과했고 설치 이미지 수락은 미완료 |
+
+[CLI 파일 목록](../../tools/hosted/verify_console.py)과 [설치 이미지 검증기](../../tools/hosted/verify_image.py)의
+`validate_manifest`를 대조했다. 검증기는 35개와 36개의 **정확한 경로 집합**만 허용한다.
+기존 부팅 기록이 가리킨 로컬 `operating-images/`의 직계 디렉터리에서 읽은 `image-manifest.json` 10개는
+각각 `runtime_files` 35개였다. 원본·사본·실패 시험이 섞여 있으므로 통과 건수로 세지 않는다.
+
+[설치 이미지 생성기](../../tools/hosted/qemu_image.py)는 `hosted/linux/`에서 캐시·바이트코드를 빼고 전체를 복사한다.
+이 작업 트리에는 방·워커 등을 포함한 Python 파일이 **56개** 있다. 그대로 만든 목록은 `runtime_source_set` 조건을 충족하지 못한다.
+[기본 CD 생성기](../../tools/hosted/build_framework_image.py)는 별도로 CLI 35개를 선택하고 방 프로필에서만 소스 3개와 볼륨 준비 코드를 더한다.
+
+v0.10 설치 이미지를 검증하려면 먼저 생성기와 검증기가 같은 버전별 파일 목록을 사용하고 기존 35·36개 계약을 유지해야 한다.
+그다음 실제 디스크 부팅에서 같은 CLI의 backend 소유권, UUID별 답변·취소·종료와 재부팅 후 보존할 상태를 각각 확인한다.
+이번 확인 범위는 소스·manifest·기존 결과다. 새 이미지 생성과 VM 실행은 수행하지 않았다.
+
+### 보존된 판정과 적용 시점
+
 > 개발 경계 — 2026-09-13: 환경 문맥·오류 안내에 이어 v0.10은 UUID Task의
 > 접수·조회·결과·동일 CLI 소유 backend의 명시적 취소를 연결한다(`PARTIAL`).
 > 버전·schema·source 수와 보존된 v0.8 실제 소비·v0.10 fixture의 범위는
@@ -16,7 +45,7 @@
 > 실제 cold boot와 독립 판정을 통과했다. 기본 사용자 디스크를 복제하는 실행기도 검증했다.
 > 모델을 포함하지 않는 로컬 QEMU 기본 이미지이며 native·전체 H2/H3 성숙도는 그대로다.
 >
-> 모델 profile: `SUPPORTING/PARTIAL` — 현재 CLI v0.7의 `model-image-05`로 online·offline
+> 모델 profile: `SUPPORTING/PARTIAL` — 보존된 CLI v0.7의 `model-image-05`로 online·offline
 > 두 cold boot, 실제 warmup·질문 각 2회, 명시적 재결속·인터넷·정상 종료와 독립 판정을 통과했다.
 > 전용 0.7 launcher의 사용자 사본 실행도 별도 PASS다. v0.6 `model-image-04`와 기존 포인터는 보존한다.
 > 별도 장애 복사본 02의 같은 worker recover·즉시 exit·정상 종료도 실제 PASS이며 01의 원본 FAIL은 보존한다.
@@ -25,8 +54,8 @@
 > 작성·공식 자료 검토: 2026-09-08
 
 이 문서의 `build/` 보고서·전용 실행기와 `%LOCALAPPDATA%` 이미지·모델·선택 상태는
-로컬 검증 호스트의 비추적 기록이며 Git checkout에 포함되지 않는다. 새 환경은 §7의
-basic 또는 §9.2의 모델 Build·Smoke·Run 절차를 사용한다. 과거 실행 ID와 hash는
+로컬 검증 호스트의 비추적 기록이며 Git checkout에 포함되지 않는다. §7의
+basic과 §9.2의 모델 Build·Smoke·Run은 당시 버전에서 사용한 절차다. 과거 실행 ID와 hash는
 보존된 증거를 식별하며 새 실행의 성공을 미리 보장하지 않는다.
 본문의 현재 소스·snapshot 일치 결과는 각 재검증 시점의 판정이다. 베타 게시 직전
 형식 정리로 생긴 4개 파일의 byte 차이와 보존 소스 재생 경계는 §11을 따른다.
@@ -63,7 +92,7 @@ source-only 경계와 기존 native qualification을 바꾸지 않는다.
 | 디스크 | 새로 생성한 raw 4 GiB 디스크, ext4 root filesystem |
 | 외부 기반 | 고정 Alpine 3.24.1 설치 이미지에서 준비한 Linux runtime; 설치된 실제 패키지 버전·hash는 별도로 기록 |
 | 제품 파일 | root 소유 `/opt/aios/linux`의 AIOS runtime |
-| 제품 source 계약 | 현재 소스는 이미지 35개: CLI v0.7/session schema 7/source 31개와 별도 boot module 4개. model-image-05는 이 소스의 정상 모델 부팅 증거이며 image-07·model-image-04는 당시 v0.6 보존 증거 |
+| 제품 source 계약 | 보존된 이미지 35개는 CLI v0.7/session schema 7/source 31개와 별도 boot module 4개. model-image-05는 이 소스의 정상 모델 부팅 증거이며 image-07·model-image-04는 당시 v0.6 보존 증거 |
 | 부팅 진입점 | `/opt/aios/linux/aios-image-boot.py`; 기존 `aios-boot.py` 관측 진입점과 별도 |
 | 이미지 설명 | root 소유 `/usr/share/aios/image.json` |
 | 부팅 설정 | `/etc/aios/boot.json`; schema 1, `profile=basic`, `model_config=null` |
@@ -211,13 +240,18 @@ fixture 검사, 이미지 생성 성공, BIOS 부팅 성공, 실제 인터넷, �
 
 ## 7. Windows에서 생성·검증·사용하기
 
+아래 명령은 기존 버전의 설치 이미지 절차다. 새 소스의 [파일 목록 불일치](#image-source-contract)가 해소되기 전에는
+§9.2를 포함해 v0.10 재현 절차로 사용하지 않는다. `Build`는 Alpine 패키지 저장소를 사용한다.
+`Smoke`는 기본 이미지에서 온라인 두 번·오프라인 한 번, 모델 이미지에서 온라인과 오프라인을 한 번씩 실행한다.
+`-Offline`은 기존 디스크의 대화형 `Run`에서 사용한다. `Smoke`에 전달해도 첫 부팅은 온라인이다.
+
 기본 진입점은 [Start-AiosImage.cmd](../../tools/hosted/Start-AiosImage.cmd)다.
 설치된 QEMU와 Python의 `py.exe`, Windows의 `tar.exe`를 사용한다.
 `.cmd`는 해당 PowerShell 프로세스에만 `-NoProfile -ExecutionPolicy Bypass`를 적용한다.
 시스템이나 사용자 전체의 실행 정책을 변경할 필요는 없다.
 
-이 문서의 로컬 검증 호스트에는 검증된 `image-07`을 가리키는 포인터와 기본 사용자 디스크가
-준비돼 있다. 다시 Build할 필요 없이 파일을 실행하거나 저장소 루트에서 다음과 같이
+당시 로컬 검증 호스트에는 검증된 `image-07`을 가리키는 포인터와 기본 사용자 디스크가
+준비돼 있었다. 다시 Build할 필요 없이 파일을 실행하거나 저장소 루트에서 다음과 같이
 시작한다. `exit`로 종료하면 다음 실행에서도 같은 사용자 디스크를 사용한다.
 아래 `local-basic` 기본 위치와 legacy 포인터는 선택 기록이 없을 때의 경로다.
 §9.8에서 basic 기본을 선택하면 이후 기본 Run은 저장한 선택을 우선한다.
@@ -226,7 +260,7 @@ fixture 검사, 이미지 생성 성공, BIOS 부팅 성공, 실제 인터넷, �
 .\tools\hosted\Start-AiosImage.cmd
 ```
 
-다른 환경에서 이미지를 새로 만들 때는 아래 Build·Smoke 절차를 사용한다. builder는
+당시 원본의 빌드와 검증에는 아래 Build·Smoke 절차를 사용했다. builder는
 새 디렉터리만 허용하므로 기존 실패 실행이나 사용자 디스크를 삭제·덮어써서 재시도하지 않는다.
 
 새 이미지 생성 경로를 로컬 디스크에 만들고 Linux 검사도 함께 요청한다.
@@ -357,18 +391,18 @@ USB/실기기 설치, 범용 하드웨어 지원, primary Linux exact-reference 
 전원 손실·CLI 소실·재부팅 이후 복구, 이미지 내용 업데이트·되돌리기, 부팅 간 canonical 관리 상태 유지,
 영속 AI 기억, 전체 H2/H3·ownership·principal·resource apply는 별도 후속 작업이다.
 모델 포함 profile은 §9의 `PARTIAL` 구현으로 이어졌으며 v0.6 `model-image-04`와
-현재 v0.7 `model-image-05`의 실제 모델·online/offline acceptance를 각각 통과했다.
+후속 v0.7 `model-image-05`의 실제 모델·online/offline acceptance를 각각 통과했다.
 기본 이미지의 운영 범위를 넓힐 때 해당 producer·독립 verifier·
 negative test와 상위 README·PROJECT·CLAUDE·handoff·문서 색인을 함께 갱신한다.
 
-현재 checkout의 v0.7은 동일 CLI가 미리 확보한 child pidfd로 supervisor 소실 뒤
+v0.7에서는 동일 CLI가 미리 확보한 child pidfd로 supervisor 소실 뒤
 `backend recover`를 수행하고 별도 `RECOVERED` 증거를 남긴다. CLI source 31개의 실제
 Linux·모델 기록은 별도 독립 재검증을 통과했다(`PARTIAL`; 원본 FAIL 보존).
 복구 직후 `exit`도 backend 종료를 `RECOVERED`로 보존하고, root는 archive에 복사한 receipt·
 이전 run hash·동일 UID 1000 worker를 대조한다. 정상 `STOPPED`로 치환하지 않는다.
 세부 계약은 [backend 수명 가이드](aios_backend_lifecycle_guide_ko.md)를 따른다. 아래
 `model-image-04`와 기존 사용자 디스크는 v0.6의 검증된 보존본이며 이 새 복구 구현의 실제 증거가 아니다.
-현재 v0.7/source 35개의 정상 모델 이미지 부팅은 `model-image-05`에서 별도로 통과했다(§9.7).
+당시 v0.7/source 35개의 정상 모델 이미지 부팅은 `model-image-05`에서 별도로 통과했다(§9.7).
 supervisor 장애 뒤 복구 직후 `exit`하는 경로도 별도 장애 복사본 02에서 실제 통과했다.
 정상 원본과 다른 image ID의 시험 복사본에 별도 준비·주입 도구와 독립 verifier를 사용하며,
 정상 이미지의 PASS를 장애 경로로 승계하지 않는다. 첫 장애 복사본 01의 원본 FAIL은 보존한다.
@@ -378,13 +412,13 @@ supervisor 장애 뒤 복구 직후 `exit`하는 경로도 별도 장애 복사�
 
 §8의 기본 이미지와 별도 개발 VM의 `backend-02`가 제공한 실행 경로를 연결하는
 모델 profile을 구현했다. 설치 자산·manifest·부팅 preflight·명시적 CLI 실행 선택과
-독립 verifier가 존재한다. 현재 v0.7 `model-image-05`는 같은 완성 디스크의 online·offline 부팅,
+독립 verifier가 존재한다. 보존된 v0.7 `model-image-05`는 같은 완성 디스크의 online·offline 부팅,
 실제 질문·재결속·정상 종료와 최종 독립 판정을 통과했다. 앞선 실패 이미지들의 설치
 검사·fixture 결과와 최종 이미지의 실제 모델 질문 성공을 구분한다.
 
 검증한 흐름은 준비된 디스크로 부팅하고 AIOS CLI 명령으로 모델 backend와 MAIN을
 시작한 뒤 명시적으로 결속된 MAIN에 질문하는 것이다. 모델의 텍스트 응답은 명령 실행
-권한이 아니다. 실패와 보존 위치는 §9.5, v0.6 실제 결과는 §9.6, 현재 v0.7 결과는 §9.7에 기록한다.
+권한이 아니다. 실패와 보존 위치는 §9.5, v0.6 실제 결과는 §9.6, v0.7 결과는 §9.7에 기록한다.
 
 방향은 기존 `DIRECT/PARTIAL` MAIN 결속을 반복 부팅 사용자 환경에서 사용하는
 `SUPPORTING`이다. 기존 정본의 Linux driver substrate와 독립 AIOS identity 경계를
@@ -439,8 +473,8 @@ root preflight는 고정 경로의 일반 파일·소유권·권한·크기를 �
 이미지를 준비한 뒤 사용하는 기본 진입점은 다음과 같다. §9.8의 명시적 선택 기록이
 있으면 그 사용자 사본을 실행하고, 없으면 기존 `local-model`과 최초 복제용 포인터를
 사용한다. 로컬 검증 호스트는 실제 0.7·0.6 기본 부팅과 최종 0.7 재선택을 통과했으며
-현재 모델 기본 선택은 0.7이다. 이 호스트의 legacy 포인터는 v0.6 `model-image-04`를
-계속 가리킨다. 이전 v0.6 기본 실행은 §9.6, 전용 로컬 실행기와 당시 사용자 사본의
+검증 종료 당시 모델 기본 선택은 0.7이었다. 이 호스트의 legacy 포인터는 v0.6 `model-image-04`를
+유지했다. 이전 v0.6 기본 실행은 §9.6, 전용 로컬 실행기와 당시 사용자 사본의
 세 명령 실행은 §9.7의 역사적 증거다. 새 checkout에는 이 포인터와 디스크가 없다.
 
 ```powershell
@@ -449,7 +483,7 @@ root preflight는 고정 경로의 일반 파일·소유권·권한·크기를 �
 
 선택 기록이 없을 때 모델 profile은 `%LOCALAPPDATA%\AIOS\operating-images\local-model`과
 `build/hosted-image/verified-model-image.json` 포인터를 사용한다. 포인터는
-실제 model Smoke와 독립 판정을 통과한 원본이 생긴 뒤에만 작성한다. 현재 포인터는
+실제 model Smoke와 독립 판정을 통과한 원본이 생긴 뒤에만 작성한다. 당시 포인터는
 로컬 검증 호스트에서 보존한 `model-image-04`를 가리킨다. 기본
 `local-basic` 디스크·기본 실행과 실패한 모델 이미지 원본을 바꾸지 않는다.
 
@@ -518,7 +552,7 @@ archive, 정상 `/sbin/poweroff`와 외부 VM 결과까지 확인한다.
 
 | Gate | 필요한 실제 결과 |
 |---|---|
-| 설치 자산·직접 부팅 | 현재 제품 source 35개·고정 모델/backend·출처 자료의 설치 hash 일치; 디스크 자체 BIOS 부팅과 UID 1000 CLI; host setup/share/server 의존 없음 |
+| 설치 자산·직접 부팅 | 당시 제품 source 35개·고정 모델/backend·출처 자료의 설치 hash 일치; 디스크 자체 BIOS 부팅과 UID 1000 CLI; host setup/share/server 의존 없음 |
 | 첫 online cold boot | 명시적 backend·MAIN 시작, 실제 warmup·discover/bind·질문 응답; 원시 request/response와 backend execution·binding 일치; DNS와 인증서 검증 HTTPS |
 | 같은 디스크의 두 번째 offline cold boot | 설치·다운로드 없이 새 runtime identity로 다시 backend·MAIN 시작; 이전 config/history 보존과 새 live 상태 확인; 실제 모델 질문 성공 |
 | 두 번째 부팅의 관리 전이 | Cell 비활성화 뒤 요청 거부, 재활성화만으로 준비/결속 복원 금지, 명시적 발견·재결속 뒤 실제 추론 성공; MAIN/backend 수명과 관리 전이를 구분 |
@@ -738,12 +772,12 @@ native AIOS 커널에서 직접 실행한 결과, 전체 H2/H3·native/hosted co
 ownership·principal·resource apply, 부팅 간 영속 AI 기억, 범용 설치·업데이트·복구,
 실기기 호환성 또는 원격 release qualification을 완료했다는 뜻은 아니다.
 
-### 9.7 현재 CLI v0.7 모델 이미지와 전용 사용자 실행 — 2026-09-08
+### 9.7 CLI v0.7 모델 이미지와 전용 사용자 실행 — 2026-09-08
 
-`%LOCALAPPDATA%\AIOS\operating-images\model-image-05`는 현재 CLI 0.7/session schema 7의
+`%LOCALAPPDATA%\AIOS\operating-images\model-image-05`는 당시 CLI 0.7/session schema 7의
 제품 source 31개와 boot module 4개를 설치한 새 정상 모델 이미지다. image ID는
 `52a12a68-fbbb-4557-b432-bf8550499418`이며 독립 재검증 보고서 (`build/hosted-image-v07/model-image-05-replay/report.json`)는
-`PASS`다. 원본 `verdict.json`과 재생 판정이 정확히 같고, 현재 source 35개의 SHA-256이
+`PASS`다. 원본 `verdict.json`과 재생 판정이 정확히 같고, 당시 source 35개의 SHA-256이
 설치 manifest·runtime snapshot과 일치하며, 원본 전체 파일의 bytes·size·mtime도 보존됐다.
 
 | 항목 | 실제 결과 |
@@ -903,7 +937,7 @@ PASS다. revision은 1의 0.7 선택 → 2의 0.6 Rollback → 3의 0.7 재선�
 PASS다. 두 정상 source 전체와 각 사용자 최신 `boot-02`의 전체 재생을 통과했고,
 source 04·05의 390·396개 파일과 두 사용자 사본의 각 133개 파일(각 디스크 포함)을
 검토 전후 그대로 보존했다. 선택 상태도 current 0.7·previous 0.6·revision 3으로 변하지
-않았다. source 05는 현재 runtime 35개와 일치하며, source 04의 7개 차이는 의도적으로
+않았다. source 05는 당시 runtime 35개와 일치했으며, source 04의 7개 차이는 의도적으로
 보존한 v0.6 source다. 실제 기본 launcher 인자, 이전 사용자 증거·선택만의 보존과 첫
 시험 01의 FAIL 유지도 대조했다. 검토 중 VM은 실행하지 않았고 검증 범위는 위의
 `normal-source-full; user-latest-operating-boot-full; earlier-user-boot-chain-metadata`다.
@@ -947,7 +981,7 @@ CLI 0.7의 `model-image-05-user`다. 모델 선택은 current 0.7/previous 0.6/r
 DNS·HTTPS 관찰값은 false다. basic 인터넷 증거는 정상 원본의 두 online 부팅에 있고,
 현재 모델 사용자 boot-02의 직접 인터넷 증거와 혼합하지 않는다.
 
-현재 모델 원본의 제품 source 35개는 checkout과 일치한다. basic 원본의 source 35개는
+당시 모델 원본의 제품 source 35개는 검토 시점의 checkout과 일치했다. basic 원본의 source 35개는
 의도적으로 보존한 v0.6이다. 재검증 전후 네 이미지의 882개 파일(디스크 4개 포함),
 기존 acceptance 02, 당시 host 도구 37개와 선택 상태는 동일했다. 이번 감사에서는 VM을
 새로 실행하지 않았으며 과거 사용자 부팅은 이력 연결 검사, 최신 사용자 부팅은 전체

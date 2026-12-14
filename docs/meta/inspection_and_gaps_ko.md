@@ -1,5 +1,8 @@
 # AIOS 커널 점검 및 부족한 점 (2026-03-22)
 
+> `OLD` · 이 보고서의 경로, 문제 목록, 권고 순서는 작성 당시 기준이다. 원문은 보존했다.
+> 현재 [제품 방향](aios_product_direction_ko.md), [도메인 맵](../../PROJECT.md)과 [전역 작업 순서](minimal_io_and_maturity_workflow_ko.md#agent-consumer-next)를 먼저 확인한다.
+
 ## 1) 점검 범위
 - 문서: `README.md`, `docs/design.md`, `docs/slm_autonomous_kernel_plan.md`
 - 핵심 코드: `kernel/main.c`, `mm/tensor_mm.c`, `sched/ai_sched.c`, `hal/accel_hal.c`, `runtime/ai_syscall.c`, `runtime/autonomy.c`

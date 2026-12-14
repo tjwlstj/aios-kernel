@@ -1,5 +1,21 @@
 # AIOS Hosted Runtime Domain
 
+AIOS의 기본 실행 경로는 Linux 사용자 공간이다. 2026-12-12에 실행 코드와 보존된 판정을 대조했다.
+아래 경로는 각각 다른 부팅 매체와 데이터를 사용한다. 이 브랜치에 `OPEN_AIOS_*.cmd`, CD·방 도구와
+가상 워커 코드를 포함한다. 로컬 `build/`의 이미지·볼륨·기록은 따로 준비한다.
+
+| 하려는 일 | 시작점 | 확인된 범위 |
+|---|---|---|
+| 오프라인 콘솔 열기 | [기본 ISO 준비](../tools/testkit/README.md#aios-기본-콘솔-iso-부팅하기) 후 [OPEN_AIOS_VM.cmd](../OPEN_AIOS_VM.cmd) | BIOS CD에서 RAM으로 부팅해 UID 1000의 `aios>`에서 장치·서비스 조회와 종료. 모델·영속 디스크 없음 |
+| 승인한 이름과 다음 작업 이어가기 | [별도 방 볼륨 준비](../tools/testkit/README.md#껐다-켜도-이어지는-체시의-방) 후 [OPEN_AIOS_ROOM_VM.cmd](../OPEN_AIOS_ROOM_VM.cmd) | 합성 ext4 디스크에서 정상 종료·QEMU 강제 종료 뒤 승인 2건 복원. 모델이나 실행 중인 질문의 재개는 미검증 |
+| 실제 질문과 취소 검증 | [개발 VM의 TaskSmoke](../docs/os/aios_space_context_guide_ko.md) | 한 CLI에서 첫 답변과 두 번째 질문 취소를 확인. [설치 디스크의 v0.10 검증](../docs/os/aios_operating_image_guide_ko.md#image-source-contract)은 미완료 |
+| 독립 작업 분배 | [PXE 가상 워커](../tools/testkit/README.md#디스크-없는-linux-워커를-pxe로-부팅하기) | 격리 QEMU에서 SHA-256 작업과 재배정 확인. 물리 장비 등록·분할 추론은 미검증 |
+
+워커 UUID와 Linux 부팅 UUID는 작업 배정에 쓰인다. [관리 모델](../docs/kernel-room/kernel_room_management_model_ko.md)의 Cell이나 Node와 연결하려면 명시적 결속이 필요하다.
+자체 x86_64 커널의 `aios#`는 [별도 검증 경로](../os/README.md)다.
+
+`linux/aios-console.py chesi`는 로컬 소유자가 승인한 기억과 다음 작업을 관리한다. 별도 모델과 독자 커널을 연결하는 방법은 [체시 OS 가이드](../docs/kernel-room/chesi_os_ko.md)에 있다.
+
 > 제품 방향과 책임 경계: 2026-08-12 결정
 >
 > 제품 목적·v0.10 Task 검토: 2026-09-13 (보존된 fixture와 한정 실제 모델 Task PASS·미완료 이미지 acceptance 구분)
@@ -105,7 +121,7 @@ bounded MAIN 결속·재결속도 `PARTIAL`이며 전체 H2/H3 acceptance는 `PL
 throttle, scheduler migration, privileged actuator와 apply는 K5 principal/ownership/
 authorize 및 별도 승인 전까지 이 도메인의 범위 밖이다.
 
-현재 전역 다음 작업은 [source 39개 이미지의 소유 경계 확인](../docs/meta/minimal_io_and_maturity_workflow_ko.md#agent-consumer-next)이다.
+개발 순서는 [전역 작업 큐](../docs/meta/minimal_io_and_maturity_workflow_ko.md#agent-consumer-next)를 따른다.
 문맥 전달과 UUID Task는 `PARTIAL`이며, 실제 모델의 정상 첫 답변과 별도 진행 중
 Task의 한 번의 명시적 취소·worker 종료·전체 backend 독립 종료를 한 CLI에서 검증했다. 기존 driver·fixture와
 과거 모델 성공을 새 흐름의 증거로 승계하지 않는다. UI 공간을 NodeBit·Orbit와
@@ -153,13 +169,14 @@ private `CONSOLE_RUNTIME`은 계속 실행된다. Windows VM 실행 도구는 �
 
 별도 `aios-agent.py`와 `aios_agent/`, `aios_management/`는 실제 모델 요청을 처리하는
 MAIN producer 및 hosted authority를 구현한다(`PARTIAL`). `Start-AiosConsole.ps1 -Agent`로
-모델을 준비하고 `agent start`, `room discover`, `room bind`, `ask ...`를 사용한다.
+실행하면 개발 VM 도구가 먼저 backend를 시작한다. CLI에서 `agent start`, `room discover`, `room bind`, `space`, `ask ...`를 사용한다.
+같은 CLI의 backend 시작·소유와 명시적 취소는 별도 `-TaskSmoke`에서 확인했다.
 재시작 뒤에는 새 source의 발견과 `room reconcile`이 필요하다. 게시된 CLI v0.7/session
 schema 7은 runtime source 31개, MAIN protocol/run schema 4는 source 24개를 기록한다.
 이전 세션·run의 보존 소스와 버전 계약은 그대로 유지한다.
 
 이 체크포인트의 개발 소스는 CLI 0.10.0/session 10/source 35개, MAIN protocol/run 6/source 28개다.
-receipt 3·space 1·backend 1은 유지하며 전체 hosted Python은 39개다. `ask`는 Task UUID의
+receipt 3·space 1·backend 1은 유지한다. CLI 35개와 부팅 모듈 4개가 v0.10 설치 이미지의 목표 구성이다. `ask`는 Task UUID의
 접수 기록을 저장한 뒤 비동기 worker를 시작하고 프롬프트로 돌아온다.
 `task status|result|cancel <UUID>`는 같은 요청을 조회한다. MAIN 6 직접 동기 `ask`는
 `request-task-required`로 거부한다. `tasks/<uuid>/<revision>.json`과 원본 event/receipt가
@@ -229,6 +246,7 @@ cold boot, 설정·history 보존, 서비스 cleanup과 정상 종료를 통과�
 사본별로 보존한다. Windows 로컬에서 0.7·0.6의 실제 기본 부팅과 최종 0.7 재선택을
 검증했으며 `SUPPORTING/PARTIAL`이다(운영 가이드 §9.8).
 
-위 이미지·사용자 디스크·history는 v0.10로 갱신하지 않았다. v0.10의 hosted Python
-39개를 포함하는 운영 이미지는 아직 생성·실제 부팅 검증하지 않았다. 기존 image35/36
-family와 새 image39, 보존된 v0.7 이미지 acceptance와 이 체크포인트의 검증을 구분한다.
+위 이미지·사용자 디스크·history는 v0.10으로 갱신하지 않았다.
+현재 빌더의 복사 범위와 검증기가 허용하는 파일 목록이 다르다.
+[설치 이미지별 소스 계약](../docs/os/aios_operating_image_guide_ko.md#image-source-contract)에서
+기존 이미지와 v0.10 목표 구성을 구분한다.

@@ -1,6 +1,6 @@
 ---
 name: aios-enum-abi-integrity
-description: Use when adding or changing AIOS enums, syscall numbers, action or reason codes, target IDs, dtype tags, controller kinds, state values, telemetry fields, or any numeric constant that crosses files, logs, persistence, or ABI boundaries.
+description: "AIOS 공개 enum, syscall 번호, action·reason ID, dtype, 구조체 ABI와 로그·저장 형식에 노출된 숫자 계약 변경에 사용한다."
 ---
 
 # AIOS Enum and ABI Integrity
@@ -40,12 +40,11 @@ file, including in:
 
 ## Verify the full contract
 
-Update and test all coupled sites in one patch: header, implementation,
-validation, name table, parser, fixtures, state output, and docs. "Docs" means
-every mirror of the value — top-level `CLAUDE.md`, `README.md`, and
-`PROJECT.md` included, not only the nearest design document; the
-`$aios-doc-impl-sync` mirror-surface table lists the coupled sites. Include a
-negative test for unknown or out-of-range values when externally supplied.
+Update header, implementation, validation, name table, parser, fixtures,
+state output and all affected mirrors together using `$aios-doc-impl-sync`.
+Test unknown and out-of-range input. For layout changes compare size,
+alignment, offsets and field encodings with every consumer. Verify backward
+readability or rejection of older persisted records as designed.
 
 Use `$aios-kernel-change-guardian` for kernel/public-header changes and
 `$aios-verification-tooling-guardian` when a verifier observes the value.

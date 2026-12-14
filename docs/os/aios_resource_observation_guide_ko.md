@@ -81,11 +81,12 @@ PSI는 `/proc/pressure/{cpu,memory,io}`의 Linux 전체 관측만 제공한다.
 ## 증거와 acceptance
 
 자원 관측 도입 단계는 런타임 공개 응답 schema 2, CLI session schema 4에 자원 자료를
-별도 versioned payload로 추가했다. 현재 backend 확장은 MAIN protocol/run schema 4와
+별도 versioned payload로 추가했다. 당시 backend 확장은 MAIN protocol/run schema 4와
 CLI v0.7/session schema 7을 사용한다. 과거 MAIN 1–3 및 CLI 1–6의 저장된 증거는 당시
 source snapshot으로 계속 재검증한다.
 
-현재 CLI source는 31개, MAIN 개별 run source는 24개이다. receipt schema 2의
+2026-12-12에 대조한 [v0.10 계약](aios_space_context_guide_ko.md)은 CLI 35개, MAIN 28개와 receipt 3을 사용한다.
+아래 v0.7 계약은 CLI 31개, MAIN 개별 run 24개를 대상으로 했다. receipt schema 2의
 `backend_execution`은 선택적 자원 관측과 별도로 실제 모델 요청 대상의 연속성을 검증한다. run schema 2–4의
 event는 nullable `resource_file`을 포함하고 `resources/<UUID>.json`을 terminal
 hash 목록에 포함한다. authority가 잠근 private `resource-state.json`에는 관계와
@@ -179,7 +180,7 @@ Linux hosted 검사 **312개/159.890초/skip 없이 모두 통과**, CLI 12개 �
 실제 warmup 1회·질문 1회, 자원 표본 2개, MAIN/backend/VM 정상 종료를 확인했다.
 저장 결과를 `--resources --source-root hosted/linux`로 독립 재생해도 PASS다.
 실행에 보존한 runtime source 25개는 당시 최종 소스와 일치했다. 이후 Cell 수명 확장으로
-현재 runtime은 v0.7이므로 이 실행은 보존 snapshot으로 재생한다.
+이 실행은 당시 runtime과 함께 보존한 snapshot으로 재생한다.
 
 | 항목 | 실제 결과 |
 |---|---|
@@ -213,7 +214,7 @@ Linux hosted 검사 **312개/159.890초/skip 없이 모두 통과**, CLI 12개 �
 [Cell 가이드](aios_cell_lifecycle_guide_ko.md)의 v0.5 증거로 이어진다. 현재 backend
 교체·종료의 관리와 MAIN 실행 결속은 backend 수명 가이드의 `backend-02`에서 로컬 실제
 실행과 당시 소스 재검증을 통과했다(`PARTIAL`). 이 기록은 보존된 소스의 증거다.
-현재 v0.7의 `backend recover`는 같은 CLI가 미리 확보한 child pidfd를 사용한 supervisor
+v0.7에 도입된 `backend recover`는 같은 CLI가 미리 확보한 child pidfd를 사용한 supervisor
 소실 뒤 명시적 정리다(`PARTIAL`, 실제 Linux·모델 기록의 별도 독립 재검증 PASS; 원본 FAIL 보존). 별도 `RECOVERED` 증거와
 명시적 MAIN 재시작·재결속은 [backend 수명 가이드](aios_backend_lifecycle_guide_ko.md)를 따른다.
 CLI 소실·재부팅 이후 복구와 필요한 worker 및 cgroup의 **명시적인 읽기 전용 관계**는 후속이다.

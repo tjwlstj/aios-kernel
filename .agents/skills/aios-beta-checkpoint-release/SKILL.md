@@ -1,39 +1,28 @@
 ---
 name: aios-beta-checkpoint-release
-description: Use when the user asks to checkpoint, commit, push, publish, synchronize beta and main, or release current AIOS work. Stage intentionally, validate by change risk, publish to beta first, inspect the exact beta commit and CI, then move main only by fast-forward to that verified same SHA with explicit authorization.
+description: "사용자가 AIOS 체크포인트, commit, push, beta 게시, main 동기화 또는 배포를 요청할 때 사용한다. 검토·준비와 실제 게시 권한을 구분한다."
 ---
 
 # AIOS Beta-first Checkpoint and Release
 
-Preserve a single auditable commit identity from local validation through
-`beta` and, when authorized, `main`.
+## Establish scope before staging
 
-## Confirm authority and scope
-
-- A request to review or validate does not authorize commits or pushes.
-- A request to checkpoint or publish authorizes only the named repository and
-  branch flow.
-- Moving `main` requires explicit authorization. A same-turn instruction such
-  as “check beta, then put the same result on main” is sufficient and should
-  not be asked again.
-- Never include unrelated user changes merely because they are present.
-
-## Inspect before staging
-
-1. Run `git status --short --branch`, `git branch -vv`, and recent log.
-2. Fetch remote refs without merging.
-3. Inspect every tracked and untracked file in scope.
-4. Run `git diff --check`.
-5. Separate logical changes into intentional commits when it improves rollback.
-6. Confirm the current branch and upstream before writing history.
-
-Never use force push, destructive reset, or a merge commit for this flow.
+1. Separate review, local commit, remote beta publication and main promotion.
+   Stop at the requested step. Moving main requires explicit permission,
+   including a same-turn instruction to promote the verified beta result.
+2. Inspect `git status --short --branch`, `git branch -vv`, worktree list,
+   recent history and each in-scope tracked or untracked file. Preserve user
+   changes. Fetch refs without merging for authorized remote work only.
+3. Confirm branch and upstream before writing history. Run `git diff --check`.
+   Keep unrelated work out of the index and split logical changes when useful.
+   Never force push, reset destructively or create a release merge commit.
 
 ## Select verification by risk
 
 ### Documentation or project skills only
 
-- validate each changed skill with the repository-supported skill validator
+- validate changed skills with `skill-creator/scripts/quick_validate.py`,
+  parse each interface YAML and compare the affected routing examples
 - check links, maturity wording, code fences, and generated metadata
 - run `git diff --check`
 
@@ -46,7 +35,12 @@ Do not claim kernel/QEMU coverage from a prose-only change.
 - run affected QEMU profiles, shell, and inventory lanes
 - preserve artifacts and exact termination results
 
-### Kernel, runtime, public header, ABI, or driver changes
+### Hosted service, worker or learning changes
+
+- use the hosted or SLM skill and relevant `tools/hosted/tests` cases
+- isolate user data and run the affected replay or VM test when in scope
+
+### Native kernel, runtime, public header, ABI, or driver changes
 
 - use `$aios-kernel-change-guardian`
 - add `$aios-enum-abi-integrity` or `$aios-driver-bringup-qemu` when triggered
@@ -62,44 +56,39 @@ Record every unrun lane.
 4. Verify `git status`, commit contents, and parentage.
 5. Keep the verified commit SHA as the release identity.
 
-If work began on another branch, integrate into `beta` only with a safe,
-reviewed fast-forward or explicitly approved method. Do not switch branches
-through an unknown dirty worktree.
+## Publish and verify beta first, only when requested
 
-## Publish and verify beta first
+For a local-only checkpoint report the commit and status here without a
+push or branch switch. For authorized publication from a work branch,
+review fast-forward safety before integrating into `beta`. Avoid switching
+through a dirty worktree or taking another worktree's branch.
 
 1. Push the checkpoint chain to `origin/beta`.
 2. Verify local `beta`, `origin/beta`, and the intended release SHA agree.
 3. Inspect the remote commit and required GitHub Actions run for that SHA.
-4. Wait for a terminal result; queued or in-progress is not verified.
+4. Require terminal success from each required job on the exact SHA.
 5. If CI fails, keep `main` unchanged, preserve failure evidence, fix on
    `beta`, and establish a new release SHA.
 
 ## Fast-forward main to the same SHA
 
-Proceed only after beta evidence passes and main authority is present:
+Proceed only after beta evidence passes and main authority is present.
 
-1. Fetch remote refs again.
-2. Prove `origin/main` is an ancestor of the verified `origin/beta`.
-3. Update local `main` with `git merge --ff-only beta`.
-4. Push `main` without force.
-5. Verify:
+1. Fetch remote refs again. Stop if local or remote beta moved.
+2. Prove local and remote main are ancestors of the verified beta SHA.
+3. In a clean `main` worktree, run `git merge --ff-only <verified-sha>`.
+4. Confirm HEAD matches the verified SHA. Push `main` without force.
+5. Fetch and verify the final identity.
 
    ```text
    origin/main == origin/beta == verified release SHA
    ```
 
 Do not cherry-pick, squash, rebase, or create a merge commit between verified
-beta and main; those operations create a different release identity.
+beta and main. Those operations create a different release identity.
 
-## Finish on beta
+## Report the authorized outcome
 
-Switch back to `beta`, fetch, and report:
-
-- commit list and verified SHA
-- local validation
-- beta push and CI result
-- main fast-forward result or reason it remained unchanged
-- final branch/upstream/cleanliness
-
-Leave `beta` as the default working branch for the next slice.
+After publishing, return to the default `beta` branch only if safe in the
+current worktree. Confirm local checks, skipped lanes, commit list, verified
+SHA, remote and CI results, main outcome, final branch and upstream status.

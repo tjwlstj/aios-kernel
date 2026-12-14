@@ -3,7 +3,7 @@
 문서 상태: 정본
 전체 토폴로지 성숙도: `PARTIAL` (aggregate substrate, K1 hierarchy, bounded native K2-a oracle `CURRENT`; K2 lifecycle/reconcile `PARTIAL`)
 작성일: 2026-08-10
-최종 갱신: 2026-09-13 (환경 문맥·Task와 보존된 실행 증거의 범위 동기화; native 계약 변경 없음)
+2026-12-12에 관리 단계와 체시의 방·가상 워커의 식별자 경계를 대조했다.
 적용 범위: `docs/kernel-room/`의 용어, 성숙도, 구현 순서
 
 현재 [CONSOLE_RUNTIME 수명 관리](../os/aios_service_lifecycle_guide_ko.md)는
@@ -18,7 +18,9 @@ instance를 포함한 hosted Cell/Node identity를 소유하며 native K1의 동
 [Cell 수명 가이드](../os/aios_cell_lifecycle_guide_ko.md)가 계약과 실행 증거를 소유한다.
 비활성화는 MAIN/backend 중지가 아니며 재활성화 뒤 명시적 발견·재결속이 필요하다.
 전체 H2/H3·다중 Cell/native Cell lifecycle·자원 소유권·principal은 후속이다.
-CLI v0.6에서 도입해 현재 v0.7에 유지한 `backend status/start/stop/restart`와 MAIN 실제 요청 대상의 실행 결속은
+CLI v0.6에서 `backend status/start/stop/restart`를 도입했고 v0.7에서 동일 CLI가 보유한 핸들로
+`recover`를 지원했다. [현재 Console 0.10.0](../../hosted/linux/aios_console/__init__.py)에서도
+[이 명령들](../../hosted/linux/aios_console/shell.py)과 MAIN 실제 요청 대상의 실행 결속은
 `DIRECT/PARTIAL`이다. `backend-02`에서 로컬 Linux·실제 모델·교체 후 요청 거부·명시적
 복구·자원 관측·인터넷·정상 종료와 당시 소스 독립 재검증을 통과했으며
 [backend 수명 가이드](../os/aios_backend_lifecycle_guide_ko.md)가 계약과 증거를 소유한다.
@@ -180,6 +182,26 @@ ABI, verifier가 없으므로 현재 상태는 `RESEARCH`다. Cell/Node 모델�
 
 ## 현재 구현과 성숙도
 
+### 관리 계층과 사용자가 보는 방의 관계
+
+2026-11-26 「Kernel Room 워커 인계서」의 여섯 역할별 Cell, Seed, Identity Fence와
+Residency Snapshot은 설계 제안이다. 여기서 말하는 이름·이유·출처·다음 작업의 복원은
+[체시의 방](chesi_os_ko.md)에서 일부 구현했다. 각 경로에서 실제로 이어지는 범위는 다음과 같다.
+
+| 식별자 또는 기록 | 유효한 범위 | 관리 계층에 연결할 때 확인할 점 |
+|---|---|---|
+| [네이티브 체시 턴](../../kernel/core/chesi_room.c) | K1/K2-a 결속을 확인한 한 부팅 안의 질문 번호 | 카트리지의 승인 기록은 내보낸 버전의 읽기 전용 사본이다. 현재 소유자의 권한은 원본 저장소에서 판단한다. |
+| [소유자 저장소](../../hosted/linux/aios_room/store.py)의 Room·페르소나 UUID와 revision | 호스트 또는 해당 VM 디스크의 승인 이력 | 이름·작업 문구를 다시 읽어도 MAIN UUID Task, 결속 세대, backend 핸들은 복원되지 않는다. |
+| [가상 워커](../tools/testkit_guide_ko.md)의 등록·부팅·작업 배정 기록 | 해당 워커 시험과 개별 배정 | 물리 호스트, VM, 워커를 Cell·Node에 연결하려면 별도 source adapter와 유효한 결속이 필요하다. |
+
+위 소비·저장·배정 경로는 관리축에서 `SUPPORTING`이다. 소유자 승인 규칙을 다룬
+[Lean 명세](../../tools/research/formal/room/IdentityGate.lean)의 범위는 방 안의 상태 전이다.
+K5의 principal 식별, 다중 소유자 격리, 외부 서비스 반출 통제는 별도 과제다.
+
+자율 모드의 네이티브 코드 점검은 실행 중인 방의 결속과 상태를 확인한다. 방의 재시작을 넘는 작업 큐, 소유자 수정·철회 처리, 로컬 모델의 전략별 적중 수는 호스트가 관리한다. 이 기능의 Kernel Room 관계는 `SUPPORTING`이다.
+
+### 구현별 판정
+
 | 대상 | 상태 | 정확한 경계 |
 |---|---|---|
 | `kernel_room_snapshot_read()`와 `[ROOM] snapshot`/`[ROOM] gates` | `CURRENT` | aggregate read-only 관측과 정적 gate 요약 |
@@ -198,9 +220,9 @@ ABI, verifier가 없으므로 현재 상태는 `RESEARCH`다. Cell/Node 모델�
 | hosted MAIN/backend 자원 관측 | `PARTIAL` | 명시적 관계 아래 각각의 CPU/RSS를 관측. system PSI는 unattributed, ownership은 false이며 resource action은 `UNSUPPORTED` |
 | hosted backend 수명·MAIN 실행 결속 | `PARTIAL` | v0.6의 명시적 supervisor/자식 수명·요청 대상 검증과 v0.7의 동일 CLI 보유 pidfd 복구. backend-02는 당시 v0.6 증거이며 후속 실제 실행·독립 재생은 backend 수명 가이드 참조; CLI 소실·재부팅 뒤 복구는 후속 |
 | 에이전트가 소비하는 작업 공간·행동·결과 흐름 | `PARTIAL` | 제한된 환경 문맥 전달과 UUID Task 접수·조회·결과·동일 소유 backend 취소 기능. 보존된 실제 문맥 소비·Task fixture와 한정 실제 모델 Task PASS는 별도 증거이며 이미지는 미완료 |
-| legacy management NodeBit projection | `PLANNED` | runtime/SLM source adapter와 generation binding 없음 |
-| per-Cell/per-Node pressure와 resource ownership | `PLANNED` | pressure는 system-to-plane, resource owner는 unattributed |
-| Axis Gate enforcement / authorize / apply | `PLANNED` | management identity와 principal 계약 뒤에만 착수 |
+| K3 legacy management NodeBit projection | `PLANNED` | runtime/SLM source adapter와 generation binding 없음 |
+| K4 per-Cell/per-Node pressure와 resource attribution | `PLANNED` | pressure는 system-to-plane, resource owner는 unattributed. 귀속 후에도 관측만 수행 |
+| K5 principal·ownership·Axis Gate authorize/enforcement | `PLANNED` | 검증된 관리 identity, 결속, 세대, 대상 소유권과 rollback 계약 필요 |
 | Orbit runtime, 분산 Cell/Node mesh | `RESEARCH` | 선택적 미래 연구이며 현재 구현 약속이 아님 |
 
 `CURRENT subsystem, SCAFFOLD adapter`는 그 subsystem의 구현을 낮춰 말하는 표현이

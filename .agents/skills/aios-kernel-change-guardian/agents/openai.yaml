@@ -1,4 +1,4 @@
 interface:
-  display_name: "AIOS Kernel Guardian"
-  short_description: "Protect AIOS kernel invariants with reversible patches"
-  default_prompt: "Use $aios-kernel-change-guardian to implement this AIOS kernel change safely."
+  display_name: "AIOS 네이티브 커널 변경"
+  short_description: "저수준 코드와 공개 헤더 변경 시 복원과 실패 동작 검증"
+  default_prompt: "$aios-kernel-change-guardian 스킬로 변경할 커널 불변식과 실패 시 복원 경로를 정하고 검증해 줘."

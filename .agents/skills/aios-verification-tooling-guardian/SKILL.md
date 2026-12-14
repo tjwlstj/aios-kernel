@@ -1,43 +1,36 @@
 ---
 name: aios-verification-tooling-guardian
-description: Use when auditing, designing, or changing AIOS testkit, QEMU smoke or shell lanes, boot-log parsers, CI gates, artifacts, baselines, kernel selftests, health or panic markers, state topics, or any verifier-observed evidence. Enforce fail-closed verdicts, evidence/verdict separation, reproducible artifacts, and honest maturity claims.
+description: "AIOS testkit, CI, PASS/FAIL, 로그 파서, marker, state, selftest, 증거 재생·위변조 검사, baseline 판정을 감사하거나 변경할 때 사용한다."
 ---
 
 # AIOS Verification Tooling Guardian
 
-Keep the verifier at least as trustworthy as the kernel behavior it claims to
-prove. Treat kernel evidence, host verdicts, execution outcomes, and CI status
-as separate contracts.
+## Identify the contract under test
 
-## Establish the baseline
+Read `docs/tools/verification_tooling_evolution_design_ko.md`,
+`docs/tools/testkit_guide_ko.md` and the affected subsystem contract. Locate
+every producer and consumer. Separate guest evidence, observation, external
+verdict, process outcome, artifact and CI status. Record the exact scope.
 
-1. Inspect `git status --short --branch` and preserve unrelated work.
-2. Read:
-   - `CLAUDE.md`
-   - `docs/meta/codex_handoff_tips_ko.md`
-   - `docs/tools/verification_tooling_evolution_design_ko.md`
-   - `docs/tools/testkit_guide_ko.md`
-   - the affected subsystem design
-3. Use `rg` to find every producer and consumer of a changed marker, field,
-   numeric ID, baseline value, or outcome.
-4. State the exact current implementation boundary before proposing a stronger
-   claim.
-
-Use `$aios-kernel-change-guardian` for kernel/runtime/MM/scheduler/driver edits
-and `$aios-enum-abi-integrity` for stable numeric contracts.
-
-## Classify the layer
-
-| Layer | Examples | Contract |
-|---|---|---|
-| Internal evidence | selftest, health, panic, guard, assert | kernel proves an invariant and fails safely |
-| Observation | serial marker, state topic, event record | evidence is unambiguous and machine-readable |
-| External verdict | parser, smoke, shell, matrix, baseline | malformed or fatal runs cannot pass |
-| Execution | QEMU launch, timeout, exit handling | termination reason is explicit |
-| Artifact and CI | manifest, raw log, workflow gate | a result can be reproduced and triaged |
-
-Prefer the smallest vertical slice that closes one false-positive or
-missing-proof path end to end.
+- **Native** — trace `tools/testkit/lib/` from boot records to
+  `boot_verdict.py` and `shell_lane.py`. Use `$aios-kernel-change-guardian`
+  for native changes and `$aios-enum-abi-integrity` for stable numbers.
+- **Framework and Room** — trace `tools/testkit/framework-boot.py` and
+  `tools/testkit/lib/framework_room.py`, `tools/testkit/lib/framework_powercut.py`.
+  Correlate each command, serial response, boot identity and termination. Replay staged
+  CMD launches via `verify_framework_launcher.py`. Keep disk inspection
+  (`verify_framework_room_media.py`) separate. Test truncated/missing
+  exchanges, mismatched volume and accidental persistence of pending data.
+- **Workers** — replay `vm-worker-fleet.py` or
+  `vm-worker-network-check.py` with `--verify`. Tie wire evidence, health
+  events and lease outcomes to the right worker and boot. Use synthetic
+  inputs since packet captures and logs can contain payloads.
+- **Room approval** — compare Lean theorem scope to the synthetic RoomStore
+  trace in `tools/research/formal/room/check.py`. Keep native boot and model
+  behavior outside that verdict.
+- **Learning** — use `tools/hosted/verify_chesi_cadence.py` to check trial
+  lineage and decisions. Score reserved examples separately. See
+  `$aios-slm-policy-designer` for experimental controls.
 
 ## Apply fail-closed verdict rules
 
@@ -92,8 +85,8 @@ Keep verdict evaluation pure and dependency-light where possible.
    sealed mappings cannot be proven restored.
 4. Emit one bounded human-readable marker with stable key/value facts.
 5. Expose durable runtime state through `state <topic>` when useful.
-6. Update Python, PowerShell, shell exchanges, CI, docs, and baselines that
-   consume the evidence in the same slice.
+6. Update Python, PowerShell, shell exchanges, CI and docs together.
+   Review affected baselines under their separate approval rules.
 7. Add negative or rollback proof for cleanup paths.
 
 ## Protect baselines
@@ -121,7 +114,7 @@ For each executed profile retain, when available:
 - QEMU/compiler/linker/assembler versions
 - duration and timeout state
 
-Create or clear current-run artifacts before launching external processes. An
+Create a fresh artifact directory per run before launching external processes. An
 early build, launch, or read failure must replace stale PASS state with an
 honest failure or skip. Drain output before final marker and exit-code
 decisions. Do not overwrite the only raw log while building a matrix.
@@ -131,13 +124,16 @@ decisions. Do not overwrite the only raw log while building a matrix.
 - Until a shared marker manifest exists, update Python and PowerShell smoke
   contracts together.
 - Keep `make test`, direct PowerShell, Python testkit, and CI semantics
-  explicit; do not imply unimplemented parity.
+  explicit. Report missing parity.
 - Use an explicit CPU profile such as QEMU `-cpu max` before claiming
   SMAP/SMEP coverage.
 - Keep performance results advisory unless the host and variance policy support
   a hard gate.
 
-## Validate in layers
+## Validate affected layers
+
+Use the matching replay above for hosted runs. For native changes select
+all affected checks in the following order.
 
 1. parser/formatter checks and `git diff --check`
 2. host unit tests for verdicts and guards
@@ -153,19 +149,8 @@ decisions. Do not overwrite the only raw log while building a matrix.
 Report exact commands, outcomes, and unrun lanes. A timeout-killed VM is not a
 clean exit.
 
-## Synchronize maturity claims
+## Close the audit
 
-Use `CURRENT`, `PARTIAL`, `SCAFFOLD`, and `PLANNED` for implementation maturity.
-Reserve `RESEARCH` for optional roadmap experiments. Promote to `CURRENT` only
-when code, regular test, and reproducible artifact agree.
-
-Before finishing, answer:
-
-- What kernel evidence is produced?
-- Which host rule turns it into PASS or FAIL?
-- Can PASS followed by a fatal event still succeed?
-- What do timeout and termination mean?
-- Can a failed or skipped run update a baseline?
-- Are Python, PowerShell, Make, and CI aligned or explicitly partial?
-- Which negative case proves the rule?
-- Which claims remain partial or planned?
+Identify the exact evidence-to-verdict rule and the negative case that
+would break it. Report platform differences and remaining gaps. Promote
+only the scope backed by matching code, regular tests and raw evidence.

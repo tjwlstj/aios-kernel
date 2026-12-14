@@ -1,4 +1,4 @@
 interface:
-  display_name: "AIOS Enum ABI Integrity"
-  short_description: "Prevent numeric and ABI drift across AIOS contracts"
-  default_prompt: "Use $aios-enum-abi-integrity to audit this AIOS enum or numeric contract change."
+  display_name: "AIOS 숫자 계약과 ABI"
+  short_description: "공개 ID, 열거형, 구조체 배치와 호환성 변경 검사"
+  default_prompt: "$aios-enum-abi-integrity 스킬로 번호와 구조체 배치에 영향을 받는 모든 코드와 검증기를 찾아 줘."

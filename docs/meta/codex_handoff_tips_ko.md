@@ -2,18 +2,22 @@
 
 > 문서 역할: native 커널의 실전 지뢰와 디버깅 이유를 보존하는 참고 runbook
 > 문서 수명주기: 활성 runbook + 날짜별 역사 기록
-> 내용 검토일: 2026-09-13 — v0.10 Task·증거 정본 진입 갱신. 2026-09-09의 역할 정비와 아래 native·hosted 역사 기록은 보존하며 커널 재실행 검증이 아님.
+> 2026-12-12에 재개·부팅 진입점과 복원 범위를 검토했다. 아래 실행 이력은 각 기록 당시 기준이다.
 
 제품 목적은 [공간 인지·활동·사용자 상호작용 정본](aios_product_direction_ko.md),
 새 작업의 분류와 검증 범위는 [통합 작업 진입](integrated_work_guide_ko.md), 전역 큐는
 [성숙도 작업흐름](minimal_io_and_maturity_workflow_ko.md)이 소유한다.
 [문서 신선도 원장](document_freshness_registry_ko.md)에서 검토 범위와 재검토 조건을 확인한다.
 
-현재 사용자 진입은 [운영 이미지 가이드](../os/aios_operating_image_guide_ko.md)를 따른다.
-`Start-AiosImage.cmd`는 준비된 영속 이미지, `Start-AiosConsole.cmd`는 임시 개발 VM이다.
+재개할 때는 현재 브랜치, 기준 커밋, 추적·미추적 파일을 확인한다. [기술 표준](technical_standards_ko.md)과
+[방향 문답](direction_review_ko.md)에서 승인한 상태, 작업 수명과 미완료 선행조건을 구분한다.
+
+- 기본 Linux 콘솔은 `OPEN_AIOS_VM.cmd`, 승인된 방의 복원은 `OPEN_AIOS_ROOM_VM.cmd`로 시작한다. 두 파일은 현 작업본 추가분이다. [준비·시험 절차](../../tools/testkit/README.md)
+- 준비한 설치 디스크는 `Start-AiosImage.cmd`, 임시 개발 VM은 `Start-AiosConsole.cmd`다. [설치 이미지의 버전별 제약](../os/aios_operating_image_guide_ko.md#image-source-contract)을 먼저 확인한다.
+- 개인 방, 네이티브 읽기 사본과 로컬 가중치 비교는 [체시 OS](../kernel-room/chesi_os_ko.md)를 따른다.
 모델·서비스·결속·복구의 현재 범위는 [MAIN](../os/aios_agent_binding_guide_ko.md),
 [backend](../os/aios_backend_lifecycle_guide_ko.md) 가이드가 소유한다(`PARTIAL`).
-CLI 소실·재부팅을 넘는 복구와 통합된 공간 인지·지속 상호작용은 후속이다.
+CLI 소실·재부팅을 넘는 실행 중 UUID 질문의 자동 재개와 통합된 지속 상호작용은 후속이다.
 2026-09-09의 v0.9 로컬 통합은 v0.8의 MAIN 환경 문맥 전달과 요청 오류 안내를 포함한
 보존 이력이다. 이 체크포인트의 개발 소스 v0.10은 UUID 질문의 접수·조회·결과·같은 CLI가 소유한
 backend의 명시적 정지를 연결한다(`PARTIAL`). 정확한 관측 범위·버전·실행 판정은

@@ -1,4 +1,4 @@
 interface:
-  display_name: "AIOS Driver Bring-up"
-  short_description: "Advance AIOS drivers through observable QEMU checkpoints"
-  default_prompt: "Use $aios-driver-bringup-qemu to plan and verify this AIOS driver bring-up slice."
+  display_name: "AIOS 가상 부팅과 장치"
+  short_description: "QEMU 콘솔 부팅, 방 복구, PXE 워커와 장치 동작 검증"
+  default_prompt: "$aios-driver-bringup-qemu 스킬로 요청에 맞는 가상 부팅 경로와 필요한 자산을 확인하고 검증 범위를 정리해 줘."

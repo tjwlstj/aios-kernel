@@ -1,4 +1,4 @@
 interface:
-  display_name: "AIOS Kernel Room Architecture"
-  short_description: "Align Kernel Room Cell Node and NodeBit management work"
-  default_prompt: "Use $aios-kernel-room-architecture to align this AIOS change with the Room to Cell to Node to NodeBit management model."
+  display_name: "AIOS Kernel Room 관리 구조"
+  short_description: "Cell과 Node의 관계, 출처와 자원 귀속 검토"
+  default_prompt: "$aios-kernel-room-architecture 스킬로 관리 계층의 식별자와 연결, 세대, 소유 관계가 명확한지 점검해 줘."

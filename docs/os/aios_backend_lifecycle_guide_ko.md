@@ -19,6 +19,12 @@
 
 ## 정체성과 책임
 
+2026-12-12에 [개발 VM 실행기](../../tools/hosted/qemu_console.py)의 시작 경로를 구분했다.
+일반 `-Agent`에서는 실행기가 CLI보다 먼저 backend를 시작한다.
+`-TaskSmoke`는 이 단계를 건너뛰고 같은 CLI에서 시작과 취소를 연결한다.
+[설치 이미지](aios_operating_image_guide_ko.md#image-source-contract)와
+[개발 VM의 취소 판정](aios_space_context_guide_ko.md)은 별개다.
+
 AIOS의 Cell·Node·binding은 [Kernel Room 관리 모델](../kernel-room/kernel_room_management_model_ko.md)의
 독립 관리 정체성을 따른다. Linux는 프로세스, 드라이버, TCP 연결을 제공한다.
 Linux PID·boot ID·시작 tick·socket inode는 실행 출처의 관측 증거이며 canonical ID가 아니다.
@@ -112,8 +118,8 @@ MAIN 초기 proof·실제 요청 proof·resource proof를 해당 backend run과 
 2026-09-08 `recovery-model-02`에서 동일 CLI의 감독 프로세스 소실·잔존 모델 정리·새 세대
 시작·MAIN 재결속·실제 응답·인터넷·정상 종료를 실행했다. 최초 검증기의 오류 기대값을
 수정한 별도 독립 재검증은 PASS이며, 원본 실행의 FAIL 판정은 보존한다. 아래 실제 증거
-절이 이 조각의 정본이다. 기존 v0.6 `backend-02`와는 별도 실행이며, 현재 CLI source
-31개에 한정한다. 현재 source 35개의 운영 이미지에서 동일 worker가 recover 후 즉시
+절이 이 조각의 정본이다. 기존 v0.6 `backend-02`와는 별도 실행이며, 당시 CLI source
+31개에 한정한다. 보존된 source 35개의 운영 이미지에서 동일 worker가 recover 후 즉시
 exit하는 별도 acceptance도 통과했으며, 아래 운영 이미지 증거 절에서 구분한다.
 
 backend control schema 1은 `recover` action과 `RECOVERED` state를 추가한다. backend
@@ -224,8 +230,8 @@ QEMU 인자는 원본 `environment.json` 및 출처 기록에 보존한다. 앞�
 AIOS 시작 전 Linux IO-APIC timer panic으로 실패했고 host가 VM을 종료했다. 이 실패도
 보존하며, 같은 설정의 두 번째 실행이 부팅에 성공했다는 사실과 구분한다.
 
-현재 v0.7/source 35개의 정상 운영 이미지 `model-image-05`는 online·offline 두 부팅
-45명령, 실제 질문·재결속·인터넷·정상 종료와 현재 소스 독립 재생을 통과했다.
+보존된 v0.7/source 35개의 정상 운영 이미지 `model-image-05`는 online·offline 두 부팅
+45명령, 실제 질문·재결속·인터넷·정상 종료와 당시 소스 독립 재생을 통과했다.
 전용 0.7 launcher의 사용자 사본 실행도 별도 PASS이며 [운영 이미지 가이드 §9.7](aios_operating_image_guide_ko.md)이
 정확한 증거를 소유한다. 이 정상 실행에는 supervisor 장애를 주입하지 않았다.
 별도 `model-image-05-recovery-02`는 root의 복구 receipt·worker 소유자 결합과 recover

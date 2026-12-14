@@ -1,70 +1,45 @@
 ---
 name: aios-workspace-recovery
-description: Use when the AIOS mapped drive, repository folder, shell working directory, or patch tool becomes inaccessible; when Windows reports invalid working directory, access denied, CreateProcessWithLogonW error 267, or an unrelated PowerShell profile failure; or when local and remote repository state must be reconciled after reconnecting.
+description: "AIOS 연결 드라이브, UNC, 잘못된 cwd, 오류 267, 접근 거부, PowerShell 프로필, Git dubious ownership 경고 또는 재연결 후 worktree 불일치에 사용한다."
 ---
 
 # AIOS Workspace Recovery
 
-Recover access without guessing about local state or using the remote repository
-as a destructive fallback.
+## Diagnose read-only
 
-## Separate failure layers
-
-Classify the symptom before acting:
-
-- **path layer:** mapped drive or repository root is absent
-- **process layer:** the command cannot start because its current directory is
-  invalid
-- **profile layer:** PowerShell startup/profile modules fail before the command
-- **permission layer:** the path exists but the current process cannot access it
-- **repository layer:** Git opens, but branch, index, worktree, or remote refs
-  differ
-
-Do not interpret one layer as proof about another. An inaccessible folder does
-not mean the worktree is clean.
-
-## Recover read-only first
-
-1. Start a shell from a known local directory such as `C:\` when the current
-   working directory is invalid.
-2. Check the mapped drive, project parent, and repository root with
-   `Test-Path` and `Resolve-Path`.
-3. If the PowerShell profile is the failure, run a no-profile/non-login command
-   and keep the profile issue separate.
-4. Once Git is reachable, inspect:
+1. If startup fails with an invalid cwd or error 267, start in a known
+   local directory such as `C:\`. Isolate profile failures with a no-profile
+   or non-login command. Test the mapped drive, UNC path, intended root
+   and parent separately with `Test-Path` and `Resolve-Path`.
+2. Distinguish missing path, access denied, invalid cwd, profile error and
+   Git trust failure. Record the exact dubious ownership warning locally.
+   Verify path and ownership. Avoid changing `safe.directory`, ACLs or
+   mappings. Never request, print or store SMB credentials or remote tokens.
+3. For an accessible trusted checkout, run the following with `$repo` set
+   to the intended root. Confirm worktree, branch and upstream together.
+   Treat a missing upstream separately from an inaccessible repository.
 
    ```powershell
-   git -C <repo> status --short --branch
-   git -C <repo> log -5 --oneline --decorate
-   git -C <repo> remote -v
+   git --no-optional-locks -C $repo rev-parse --show-toplevel HEAD
+   git --no-optional-locks -C $repo status --short --branch
+   git --no-optional-locks -C $repo worktree list
+   git --no-optional-locks -C $repo log -5 --oneline --decorate
+   git --no-optional-locks -C $repo remote
    ```
 
-5. Do not edit, switch branches, pull, or reset until status is known.
+## Reconcile without losing local work
 
-Never request, print, store, or reconstruct SMB credentials. Do not create a new
-drive mapping with guessed credentials.
-
-## Use remote state carefully
-
-If local access is still unavailable, remote GitHub inspection may answer
-read-only questions about branches, commits, CI, and tracked files. Clearly
-label local dirty state, untracked files, and unpublished commits as
-**unverified**.
-
-Do not push remote edits as a substitute for an inaccessible local worktree.
-Remote state cannot prove that local user work is safe.
-
-## Reconcile after access returns
-
-1. Re-run status and inspect all tracked and untracked changes.
-2. Fetch without merging.
-3. Compare `HEAD`, upstream, `beta`, and `main` ancestry.
-4. Attribute changes before staging; preserve unrelated user work.
-5. Run `git diff --check` and the narrow relevant validation before a
-   checkpoint.
-6. Confirm the final branch and upstream relation explicitly.
-
-Use `$aios-beta-checkpoint-release` only after the local worktree is understood.
+- Until local state is known avoid edits, switching, pulls or resets. An
+  authorized remote read can establish published state only. Leave local
+  dirty files, untracked files and unpublished commits explicitly unverified.
+  Never substitute a remote edit or another checkout for the user's worktree.
+- Once access returns, inspect tracked and untracked changes and their
+  ownership. Compare HEAD, upstream, beta and main ancestry. During read-only
+  work use existing refs and label possible staleness. Fetch without merging
+  only when synchronization is in scope.
+- For a requested checkpoint, use `$aios-beta-checkpoint-release` after
+  `git diff --check` and relevant validation. Report final branch and
+  upstream state.
 
 ## Stop conditions
 

@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>별바람 우체국 · AIOS 관측실</title>
+<style>
+:root{color-scheme:dark;--bg:#0a1122;--card:#111d34;--line:#293957;--mint:#6de6d3;--orange:#ffbf80;--dim:#a4b5cf;--ivory:#f6f8ff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 22% 0%,#192d50,transparent 58%),var(--bg);color:var(--ivory);font:14px/1.6 "Malgun Gothic","Apple SD Gothic Neo",sans-serif;min-height:100vh}main{max-width:1230px;margin:auto;padding:24px 27px 32px}
+h1,h2,h3,p{margin:0}h1{font-size:30px;letter-spacing:-1px}h2{font-size:18px}h3{font-size:15px}b,strong{font-weight:700}header,.row,.switches,.btns,.field,.choices,.cells,.shelf{display:flex;align-items:center;gap:10px}header,.row,.shelf{justify-content:space-between}header{margin-bottom:18px}header>div:first-child{display:flex;gap:12px;align-items:center}.symbol{width:50px;height:50px;background:#223657;color:#ffd08b;border-radius:15px;text-align:center;font-size:33px;box-shadow:inset 0 0 0 1px #3a5677}
+small,.sub,.desc,footer,summary{color:var(--dim)}small{font-size:12px}.mono,output,td,.tag{font-variant-numeric:tabular-nums}header small,.tag,.accent{color:var(--mint);letter-spacing:.9px;font-weight:bold;font-size:12px}button,select{border-radius:9px;padding:9px 13px;cursor:pointer;color:var(--ivory);border:1px solid #354b69;font:inherit;background:#1c2d48;line-height:1.35;font-weight:bold}button:hover,select:hover{background:#2b446a}button:focus-visible,select:focus-visible{outline:2px solid var(--mint)}button:disabled,select:disabled{opacity:.45;cursor:default}button.hot,button[aria-pressed=true]{color:#0d2b31;background:var(--mint);border-color:var(--mint)}.switches{border-radius:12px;padding:4px;background:#0d182e;gap:4px}.switches button{border-color:transparent}button[aria-pressed=false]{background:transparent;color:#c2cfe3}
+section,.panel{background:var(--card);border-radius:17px;border:1px solid var(--line);padding:18px}
+.layout{display:grid;grid-template-columns:minmax(0,1.57fr) minmax(350px,1fr);gap:16px;align-items:start}
+aside{display:grid;gap:12px}.tag{padding:3px 9px;font-size:11px;letter-spacing:0;background:#13393e;border-radius:6px}.shelf{margin-bottom:14px;flex-wrap:wrap}.field{gap:6px}.field label{font-size:12px;color:var(--dim)}.field select{padding:7px 10px;font-size:13px}.board{background:#111c30;padding:14px}
+canvas{width:100%;height:auto;display:block;image-rendering:pixelated;border-radius:10px}
+.screen{position:relative;overflow:hidden}.toast{position:absolute;top:39%;left:50%;transform:translateX(-50%);font-size:18px;font-weight:700;color:#ffe0a0;background:#081128da;border:1px solid #fdbe6b8a;border-radius:13px;padding:10px 19px;white-space:nowrap;pointer-events:none}
+#score{color:#ffd392;font-size:16px}.scoreline{padding:0 3px 10px}.bar{height:5px;background:#253653;border-radius:5px}#progress{display:flex;margin:12px 0 8px;gap:4px}#progress button{width:100%;height:10px;padding:0;background:#273953;border:0;border-radius:3px}#progress .good{background:#62e0c3}#progress .lost{background:#c57978}#progress .now{box-shadow:0 0 0 2px #f5d399}
+input[type=range]{accent-color:var(--mint);width:100%;height:12px;margin:10px 0 13px}.btns{gap:7px;flex-wrap:wrap}.btns button{flex:1;white-space:nowrap;font-size:13px}.btns select{padding:9px;font-size:13px}.hint{font-size:13px;line-height:1.65;color:#b7c9e0;margin-top:11px}.info{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin:13px 0}.info div{border-radius:9px;background:#0b152a;padding:8px 9px;min-width:0}.info strong{display:block;font-size:17px;color:var(--ivory);white-space:nowrap}.info strong.gold{color:#ffca88}.info strong.green{color:var(--mint)}
+svg{width:100%;display:block}svg text{font-family:"Malgun Gothic",sans-serif;font-size:12px;fill:#c7d7ee}.desc{font-size:13px;line-height:1.6}.notes{margin-top:10px;padding:11px 13px;border-left:3px solid #62d4be;background:#0c172c;border-radius:5px;font-size:13px;color:#d4e0f0}.cells{gap:4px;margin:10px 0}.cell{width:22px;flex:1;height:12px;background:#283d5d;border-radius:3px}#heat{margin:5px 0}#brainTag{white-space:nowrap}.legend{display:flex;align-items:center;gap:8px;color:var(--dim);font-size:12px}.scale{height:8px;flex:1;border-radius:5px;background:linear-gradient(90deg,#ed995c,#253953,#4adabe)}
+.bottom{margin-top:16px}.bottom h2{margin-bottom:5px}.scroll{overflow:auto}table{border-collapse:collapse;width:100%;min-width:700px;text-align:right;margin:12px 0 6px;font-size:13px}th{font-weight:500;color:#b5c8e1;font-size:12px;background:#0b1427}td,th{padding:8px 12px;border-bottom:1px solid #243553}td:first-child,th:first-child{text-align:left}tr.focus{background:#113a42}footer{font-size:12px;text-align:center;margin-top:16px}a{color:var(--mint)}[hidden]{display:none!important}#manualKeys button{font-size:16px;padding:13px}#manualKeys{margin-top:12px}#probeNote{margin-top:7px}.scroll,.screen{min-width:0}#probe,#policy{max-width:100%}#step{min-width:45px;text-align:right}#play{min-width:64px}
+@media(max-width:930px){.layout{grid-template-columns:1fr}header{flex-wrap:wrap}main{max-width:730px;padding:16px}h1{font-size:24px}.board{padding:11px}.btns{gap:6px}.btns button{padding:9px 7px}.shelf{gap:8px}.switches{flex-wrap:wrap}section{padding:14px}}
+@media(max-width:500px){main{padding:12px 8px}.shelf{align-items:stretch}.field{flex:1;min-width:125px}.field select{max-width:149px}.symbol{width:44px;height:44px;line-height:44px}.info strong{font-size:15px}.field label{white-space:nowrap}.switches{width:100%}.switches button{flex:1}.btns select{padding:8px 5px}}
+@media(max-width:500px){.layout,aside{grid-template-columns:minmax(0,1fr)}.panel,.board{min-width:0}.choices{width:100%}.choices .field{flex:1 1 100%;min-width:0}.choices .field label{min-width:60px}.choices .field select{flex:1;min-width:0;max-width:none}}
+</style></head><body>
+<main><a href="../index.html" style="color:#8beadc;display:inline-block;margin-bottom:15px;text-decoration:none;font-size:14px">← AIOS 연구 홈</a><header><div><div class="symbol">✦</div><div><small>AIOS　/　GAME LAB　·　01</small><h1>별바람 우체국</h1></div></div><div class="switches"><button id="watch" aria-pressed="true">신경망 관찰</button><button id="human" aria-pressed="false">직접 플레이</button></div></header>
+<div class="shelf">
+<div class="choices" style="flex-wrap:wrap">
+<div class="field"><label for="seed">경기</label><select id="seed"></select></div>
+<div class="field" id="selModel"><label for="policy">제어기</label><select id="policy"></select></div>
+<div class="field" id="selProbe"><label for="probe">기억 실험</label><select id="probe"></select></div>
+</div><span id="status" class="tag"></span></div>
+<div class="layout">
+<section class="board">
+<div class="row scoreline"><b id="wave"></b><span id="motion" class="sub"></span><strong id="score"></strong></div>
+<div class="screen"><canvas id="sky" width="720" height="540" aria-label="밤 호수에서 별을 받는 여우와 바람 방향"></canvas><div id="toast" class="toast" hidden></div></div>
+<div id="progress" aria-label="별마다 받은 결과"></div>
+<div id="controls"><input id="slider" type="range" min="0" max="107" value="0" aria-label="경기 시점 이동">
+<div class="btns"><button id="prev">이전 별</button><button id="back">−1턴</button><button id="play" class="hot">▶ 재생</button><button id="forward">+1턴</button><button id="next">다음 별</button><select id="speed" aria-label="재생 속도"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select></div></div>
+<div class="btns" id="manualKeys" hidden><button id="left">← 왼쪽</button><button class="hot" id="stay">그대로</button><button id="right">오른쪽 →</button><button id="new">다시</button></div>
+<p id="help" class="hint"></p>
+<div id="snapshots"><div style="height:1px;background:#293957;margin:12px 0"></div>
+<div class="btns"><button id="intact">① 기억 유지</button><button id="zero">② 같은 턴 · 기억 삭제</button><button id="spike">③ CPU 급등</button></div>
+<p id="snapNote" class="hint"></p></div>
+</section>
+<aside>
+<section>
+<div class="row"><h2 id="brainTitle">별을 받는 신경망</h2><span id="brainTag" class="tag"></span></div>
+<div class="info"><div><small id="sensorTitle">신경망 입력</small><strong class="green" id="signal"></strong></div><div><small id="guessTitle">착지 예측</small><strong class="gold" id="guess"></strong></div><div><small id="moveTitle">결정한 이동</small><strong id="move"></strong></div></div>
+<div class="row"><h3 id="stateTitle">내부 상태 변화</h3><small id="step"></small></div>
+<div id="heat"></div><div class="legend" id="legend">−1 <span class="scale"></span> +1 <span>숫자는 현재 값</span></div>
+<p id="explain" class="notes"></p>
+</section>
+<section id="system"><div class="row"><h2>게임을 보는 AIOS</h2><span id="procTag" class="tag">WSL 2 실측</span></div><div class="cells" id="cpuCells"></div><div id="cpuLabel" class="row"></div><div id="cpuPlot"></div><p id="cpuNote" class="desc"></p></section>
+<section id="result"><div class="row"><b id="resHead">같은 조건에서 받은 별</b><b id="resCount" class="accent"></b></div><p id="probeNote" class="desc"></p></section>
+</aside></div>
+<section class="bottom"><h2>64개 경기에서 다시 확인한 결과</h2><p class="desc">제어기마다 같은 별 768개에 도전했어. 별 12개 중 8개를 받으면 한 경기 성공이야. 위 화면은 8개 경기를 골라 다시 볼 수 있어.</p>
+<div class="scroll"><table><thead><tr><th>제어기</th><th>받은 별 / 768</th><th>성공 경기 / 64</th><th>돌풍 직전 오차 (칸)</th><th>판단 CPU (µs)</th></tr></thead><tbody id="scores"></tbody></table></div>
+<p class="desc">돌풍 전 7번째 턴의 착지 오차를 계산했어. CPU 시간은 별도 WSL 재생에서 측정한 한 턴의 제어기 계산 비용이야. 게임 표시와 관측망 비용은 제외했어. 두 관측소의 바람은 독립적으로 정했어.</p></section>
+<footer><a href="../index.html">AIOS 연구 홈</a>　·　<a href="https://github.com/tjwlstj/aios-kernel/blob/beta/docs/meta/observation_study_ko.md">실험 보고서</a>　·　<a href="../data.json">집계 데이터</a></footer>
+</main>
+<script src="replays.js"></script><script src="art.js"></script><script src="viewer.js"></script></body></html>
