@@ -52,7 +52,12 @@ jobs:
         run: python -m unittest discover -s tools/platform/tests -p "test_*.py" -v
 
       - name: Run hosted contracts and userspace tests (fail closed)
+        if: runner.os != 'Windows'
         run: python -m unittest discover -s tools/hosted/tests -p "test_*.py" -v
+
+      - name: Run hosted contracts and userspace tests with account-owned fixtures
+        if: runner.os == 'Windows'
+        run: python tools/hosted/ci_windows_owner.py
 
       - name: Run isolated research contracts (no model execution)
         run: python -B -m unittest discover -s tools/research/tests -p "test_*.py" -v
